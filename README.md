@@ -1,6 +1,22 @@
 # ICSO (`icso-core`) — Invariant Causal Sheaf-Operator Compute Library
 
-Pure-Rust (`#![no_std]` core crates, zero C/FORTRAN BLAS, Zero-Heap hot paths, Dual License `MIT OR Apache-2.0`, `SEED = 42`) compute library with Python (`PyO3`/`maturin` `< 5 MiB`, GIL-released, Zero-Copy `NumPy float32`/Polars), R (`extendr` CRAN-ready), and Industrial PLC Edge AI bridge.
+[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://chatchawich-c.github.io/icso-core/)
+[![CoreHub](https://img.shields.io/badge/ecosystem-CoreHub%20Portal-indigo)](https://chatchawich-c.github.io/CoreHub/)
+[![Rust](https://img.shields.io/badge/rust-%23!%5Bno__std%5D%20Pure%20Rust-orange)](https://github.com/chatchawich-c/icso-core)
+[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-green.svg)](https://github.com/chatchawich-c/icso-core)
+
+Pure-Rust (`#![no_std]` core crates, zero C/FORTRAN BLAS, Zero-Heap hot paths, Dual License `MIT OR Apache-2.0`, `SEED = 42`) compute library with Python (`PyO3`/`maturin` `< 5 MiB`, GIL-released, Zero-Copy `NumPy float32`/Polars), R (`extendr` CRAN-ready), and Industrial PLC Edge AI bridge under EU Erasmus+ CBHE **ECO-WIND** (Grant No. `ERASMUS-EDU-2025-CBHE-101177220`).
+
+## Documentation
+
+- **Central Ecosystem Portal (`CoreHub`):** [https://chatchawich-c.github.io/CoreHub/](https://chatchawich-c.github.io/CoreHub/)
+- **`icso-core` Documentation Site:** [https://chatchawich-c.github.io/icso-core/](https://chatchawich-c.github.io/icso-core/)
+- **Workspace Docs (`.md` & `.docx`):**
+  - [Docs Landing Page](docs/index.md)
+  - [Q1 Paper Outline](docs/Q1_PAPER_OUTLINE.md) ([`.docx`](docs/Q1_PAPER_OUTLINE.docx))
+  - [Roadmap & Backlog](docs/ROADMAP_BACKLOG.md) ([`.docx`](docs/ROADMAP_BACKLOG.docx))
+  - [Release & Verification Checklist](docs/RELEASE_CHECKLIST.md) ([`.docx`](docs/RELEASE_CHECKLIST.docx))
+  - [Ecosystem Action Plan](docs/ECOSYSTEM_ACTION_PLAN.md) ([`.docx`](docs/ECOSYSTEM_ACTION_PLAN.docx))
 
 ## Implementation Status Matrix
 
@@ -8,10 +24,11 @@ Pure-Rust (`#![no_std]` core crates, zero C/FORTRAN BLAS, Zero-Heap hot paths, D
 | :--- | :--- | :--- | :--- |
 | Core `#![no_std]` primitives, `RingBuffer`, `MatrixView`, `DeterministicRng` | `crates/icso-core` | `[IMPLEMENTED]` | Zero-Heap, `SEED = 42`, optional `cfd3d` feature gate |
 | 5-Stage Operator ($\mathcal{L}_{\text{spec}}, \mathcal{S}_{\text{sch}}, \mathcal{G}_{\text{SPS}}, \mathcal{C}_{\text{ACI}}, \Pi_{\text{cons}}$) | `crates/icso-op` | `[IMPLEMENTED]` | Pure Rust `#![no_std]`, Sturm OD-SCSA, Woodbury-SEM Cholesky, FP Spectral Gap, Box-Simplex projection |
+| Advanced Compute Kernels (`sem_pca_sheaf`, `sheaf_monarch`, `ab_strassen`) | `crates/icso-op` | `[IMPLEMENTED]` | Matrix-Free GEMV/GEMM, $W_{\text{SM}}$, Strassen $L \in \{1,2,3\}$ + `f16` helpers |
 | Nonparametric Stats & Q1 Eval Suite ($\xi_n/T_n$, Rank $e$-Process, Theil-Sen, Spatial Median, $A^2_{\text{PW}}$) | `crates/icso-stats` | `[IMPLEMENTED]` | `#![no_std]` Zero-Heap hot paths + theorem-verifying unit tests |
-| Python Bindings (`PyO3` `abi3-py39`, GIL-released) + `ICSOOperator` | `crates/icso-py`, `python/icso/` | `[IMPLEMENTED]` | Zero-Copy `float32`/Polars, no `pandas` |
-| R Bindings (`extendr` CRAN-ready) | `crates/icso-r`, `R/`, `DESCRIPTION`, `NAMESPACE` | `[IMPLEMENTED]` | Standalone CRAN package layout |
-| Isolated Subprocess Benchmark (`SEED = 42`, `RSS <= 150 MiB`, Wheel `< 5 MiB`) | `benchmarks/bench_icso.py` | `[IMPLEMENTED]` | Separates warm-up from `p50`/`p99` |
+| Python Bindings (`PyO3` `abi3-py39`, GIL-released) + `ICSOOperator` | `crates/icso-py`, `python/icso/` | `[IMPLEMENTED]` | Zero-Copy `float32`/Polars, no `pandas`, Wheel `0.218 MiB < 5 MiB` |
+| R Bindings (`extendr` CRAN-ready) | `crates/icso-r`, `R/`, `man/`, `tests/` | `[IMPLEMENTED]` | `R CMD check --as-cran --no-manual`: `0 ERRORs, 0 WARNINGs, 3 NOTEs` |
+| Benchmarks (`bench_icso.py`, `bench_roofline_io.py`, `bench_baselines_q1.py`) | `benchmarks/` | `[IMPLEMENTED]` / `[WIP]` | `SEED = 42`, `Peak RSS <= 150.0 MiB`; remaining baselines `[PLANNED]` |
 | On-Premise / Offline Closed-Loop PLC Simulator & Guard | `crates/icso-plc-bridge` | `[IMPLEMENTED]` | `PlcStreamSimulator`, `EdgeAiClosedLoopBridge` |
-| Wire-level Binary/TCP Protocol Codecs (`ModbusTcpCodec`, `ProfinetFrameCodec`) | `crates/icso-plc-bridge` | `[WIP]` | Framing stubs for TCP/RT payloads |
-| Live Vendor Hardware Drivers (Siemens Industrial Edge, Rockwell FactoryTalk AI, Schneider EcoStruxure) | `crates/icso-plc-bridge` | `[PLANNED]` | Vendor SDK / live gRPC / CIP adapters |
+| Wire-level Binary/TCP Protocol Codecs (`ModbusTcpCodec`, `ProfinetFrameCodec`) | `crates/icso-plc-bridge` | `[WIP]` | `#![no_std]` 45B MBAP & 38B RT cyclic codecs + boundary tests |
+| Live Vendor Hardware Drivers (Siemens Industrial Edge, Rockwell FactoryTalk AI, Schneider EcoStruxure) | `crates/icso-plc-bridge` | `[PLANNED]` | `VendorBridgeConfig` + `VendorHardwareDriver` descriptors |

@@ -2,7 +2,10 @@
 ^crates/icso-r/target/
 ^src/rust-target/
 ^\.git
+^\.github/
 ^\.gitignore$
+^mkdocs\.yml$
+^site/
 ^benchmarks/
 ^docs/
 ^ecosystem/
