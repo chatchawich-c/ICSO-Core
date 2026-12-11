@@ -1,0 +1,19 @@
+[package]
+name = "icso-op"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "5-Stage Invariant Causal Sheaf-Operator (#![no_std], Zero-Heap hot path, Pure Rust)."
+
+[features]
+default = []
+std = ["icso-core/std"]
+cfd3d = ["icso-core/cfd3d"]
+
+[dependencies]
+icso-core = { path = "../icso-core", default-features = false }
+libm = { workspace = true }

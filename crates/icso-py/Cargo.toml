@@ -1,0 +1,23 @@
+[package]
+name = "icso-py"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Python PyO3 bindings for ICSO (Zero-Copy NumPy float32, GIL-released, abi3-py39, < 5 MiB)."
+
+[features]
+default = ["extension-module"]
+extension-module = ["pyo3/extension-module"]
+cfd3d = ["icso-core/cfd3d", "icso-op/cfd3d"]
+
+[dependencies]
+pyo3.workspace = true
+numpy.workspace = true
+icso-core = { path = "../icso-core", features = ["std"] }
+icso-op = { path = "../icso-op", features = ["std"] }
+icso-stats = { path = "../icso-stats", features = ["std"] }
+
+[lib]
+name = "_core"
+crate-type = ["cdylib"]

@@ -1,0 +1,18 @@
+[package]
+name = "icso-r"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "CRAN-ready extendr R bindings for ICSO (Invariant Causal Sheaf-Operator)."
+
+[lib]
+crate-type = ["staticlib", "cdylib"]
+name = "icso"
+
+[dependencies]
+extendr-api = "0.7"
+icso-core = { path = "../icso-core", features = ["std"] }
+icso-op = { path = "../icso-op", features = ["std"] }
+icso-stats = { path = "../icso-stats", features = ["std"] }
+
+[workspace]

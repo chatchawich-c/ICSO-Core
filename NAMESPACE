@@ -1,0 +1,6 @@
+useDynLib(icso, .registration = TRUE)
+export(icso_step_5stage_r)
+export(chatterjee_xi_r)
+export(fast_theil_sen_r)
+export(rank_e_process_r)
+export(project_conservation_r)

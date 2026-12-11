@@ -1,0 +1,15 @@
+TARGET_DIR = ./rust-target
+LIBDIR = $(TARGET_DIR)/release
+STATLIB = $(LIBDIR)/libicso.a
+PKG_LIBS = -L$(LIBDIR) -licso
+
+all: $(SHLIB)
+
+$(SHLIB): $(STATLIB)
+
+$(STATLIB):
+	rustc --version
+	CARGO_TARGET_DIR=$(CURDIR)/rust-target cargo build --lib --release --manifest-path=../crates/icso-r/Cargo.toml --offline || CARGO_TARGET_DIR=$(CURDIR)/rust-target cargo build --lib --release --manifest-path=../crates/icso-r/Cargo.toml
+
+clean:
+	rm -Rf $(SHLIB) $(STATLIB) $(OBJECTS) $(TARGET_DIR)

@@ -1,0 +1,18 @@
+[package]
+name = "icso-plc-bridge"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Industrial PLC Edge AI closed-loop simulator and protocol bridge (#![no_std], Zero-Heap)."
+
+[features]
+default = []
+std = ["icso-core/std", "icso-op/std", "icso-stats/std"]
+
+[dependencies]
+icso-core = { path = "../icso-core", default-features = false }
+icso-op = { path = "../icso-op", default-features = false }
+icso-stats = { path = "../icso-stats", default-features = false }
+libm = { workspace = true }

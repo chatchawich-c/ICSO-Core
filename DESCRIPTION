@@ -1,0 +1,10 @@
+Package: icso
+Title: Invariant Causal Sheaf-Operator (ICSO) Pure-Rust Compute Bindings
+Version: 0.1.0
+Authors@R: person("Chatchawich", "Chaihong", email = "6610130021@email.psu.ac.th", role = c("aut", "cre"))
+Description: CRAN-ready extendr bindings for the Pure-Rust 5-stage ICSO operator and nonparametric rank statistics.
+License: MIT + file LICENSE
+Encoding: UTF-8
+RoxygenNote: 7.3.1
+SystemRequirements: Cargo (rustc >= 1.75)
+Suggests: testthat (>= 3.0.0)

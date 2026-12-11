@@ -1,0 +1,46 @@
+site_name: ICSO-Core Documentation
+site_url: https://chatchawich-c.github.io/ICSO-Core
+repo_url: https://github.com/chatchawich-c/ICSO-Core
+repo_name: ICSO-Core
+nav:
+- Home: index.md
+- Q1 Paper Outline: Q1_PAPER_OUTLINE.md
+- Roadmap & Backlog: ROADMAP_BACKLOG.md
+- Release Checklist: RELEASE_CHECKLIST.md
+- Ecosystem Plan: ECOSYSTEM_ACTION_PLAN.md
+- CoreHub Portal: https://chatchawich-c.github.io/CoreHub/
+theme:
+  name: material
+  palette:
+  - scheme: default
+    primary: indigo
+    accent: deep purple
+    toggle:
+      icon: material/brightness-7
+      name: Switch to dark mode
+  - scheme: slate
+    primary: indigo
+    accent: deep purple
+    toggle:
+      icon: material/brightness-4
+      name: Switch to light mode
+  features:
+  - navigation.tabs
+  - navigation.sections
+  - navigation.top
+  - search.suggest
+  - search.highlight
+  - content.code.copy
+markdown_extensions:
+- admonition
+- tables
+- pymdownx.arithmatex:
+    generic: true
+- pymdownx.highlight
+- pymdownx.inlinehilite
+- pymdownx.superfences
+- pymdownx.snippets
+extra_javascript:
+- https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
+copyright: 'Copyright &copy; 2026 Chatchawich Chaihong (ORCID: 0009-0000-7379-5738)
+  &mdash; EU Erasmus+ CBHE ECO-WIND (Grant No. ERASMUS-EDU-2025-CBHE-101177220)'
