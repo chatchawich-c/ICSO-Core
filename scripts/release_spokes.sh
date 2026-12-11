@@ -8,7 +8,7 @@ set -euo pipefail
 
 MODE="${1:---dry-run}"
 TAG="v0.1.0"
-REPO_URL="https://github.com/chatchawich-c/icso-core.git"
+REPO_URL="https://github.com/chatchawich-c/ICSO-Core.git"
 ICSO_DEP="icso-core = { git = \"${REPO_URL}\", tag = \"${TAG}\", default-features = false }"
 
 SPOKES=(

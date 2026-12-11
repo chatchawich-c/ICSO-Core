@@ -1,16 +1,16 @@
-# ICSO (`icso-core`) — Invariant Causal Sheaf-Operator Compute Library
+# ICSO-Core — Invariant Causal Sheaf-Operator Compute Library
 
-[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://chatchawich-c.github.io/icso-core/)
+[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://chatchawich-c.github.io/ICSO-Core/)
 [![CoreHub](https://img.shields.io/badge/ecosystem-CoreHub%20Portal-indigo)](https://chatchawich-c.github.io/CoreHub/)
-[![Rust](https://img.shields.io/badge/rust-%23!%5Bno__std%5D%20Pure%20Rust-orange)](https://github.com/chatchawich-c/icso-core)
-[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-green.svg)](https://github.com/chatchawich-c/icso-core)
+[![Rust](https://img.shields.io/badge/rust-%23!%5Bno__std%5D%20Pure%20Rust-orange)](https://github.com/chatchawich-c/ICSO-Core)
+[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-green.svg)](https://github.com/chatchawich-c/ICSO-Core)
 
 Pure-Rust (`#![no_std]` core crates, zero C/FORTRAN BLAS, Zero-Heap hot paths, Dual License `MIT OR Apache-2.0`, `SEED = 42`) compute library with Python (`PyO3`/`maturin` `< 5 MiB`, GIL-released, Zero-Copy `NumPy float32`/Polars), R (`extendr` CRAN-ready), and Industrial PLC Edge AI bridge under EU Erasmus+ CBHE **ECO-WIND** (Grant No. `ERASMUS-EDU-2025-CBHE-101177220`).
 
 ## Documentation
 
 - **Central Ecosystem Portal (`CoreHub`):** [https://chatchawich-c.github.io/CoreHub/](https://chatchawich-c.github.io/CoreHub/)
-- **`icso-core` Documentation Site:** [https://chatchawich-c.github.io/icso-core/](https://chatchawich-c.github.io/icso-core/)
+- **`ICSO-Core` Documentation Site:** [https://chatchawich-c.github.io/ICSO-Core/](https://chatchawich-c.github.io/ICSO-Core/)
 - **Workspace Docs (`.md` & `.docx`):**
   - [Docs Landing Page](docs/index.md)
   - [Q1 Paper Outline](docs/Q1_PAPER_OUTLINE.md) ([`.docx`](docs/Q1_PAPER_OUTLINE.docx))

@@ -1,11 +1,11 @@
-# ICSO (`icso-core`) Documentation
+# ICSO-Core Documentation
 
-[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://chatchawich-c.github.io/icso-core/)
+[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://chatchawich-c.github.io/ICSO-Core/)
 [![CoreHub](https://img.shields.io/badge/ecosystem-CoreHub%20Portal-indigo)](https://chatchawich-c.github.io/CoreHub/)
-[![Rust](https://img.shields.io/badge/rust-%23!%5Bno__std%5D%20Pure%20Rust-orange)](https://github.com/chatchawich-c/icso-core)
-[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-green.svg)](https://github.com/chatchawich-c/icso-core)
+[![Rust](https://img.shields.io/badge/rust-%23!%5Bno__std%5D%20Pure%20Rust-orange)](https://github.com/chatchawich-c/ICSO-Core)
+[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-green.svg)](https://github.com/chatchawich-c/ICSO-Core)
 
-**ICSO (`icso-core`)** is a Pure-Rust (`#![no_std]` core crates, zero C/FORTRAN BLAS, Zero-Heap hot paths, `SEED = 42`) Invariant Causal Sheaf-Operator compute library within the [`*Core` Ecosystem Hub](https://chatchawich-c.github.io/CoreHub/).
+**ICSO-Core** is a Pure-Rust (`#![no_std]` core crates, zero C/FORTRAN BLAS, Zero-Heap hot paths, `SEED = 42`) Invariant Causal Sheaf-Operator compute library within the [`*Core` Ecosystem Hub](https://chatchawich-c.github.io/CoreHub/).
 
 ## 5-Stage Operator Architecture
 

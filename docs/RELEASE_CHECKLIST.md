@@ -1,4 +1,4 @@
-# `[PLANNED]` Release & Verification Checklist — `icso-core` (`v0.1.0`)
+# `[PLANNED]` Release & Verification Checklist — `ICSO-Core` (`v0.1.0`)
 
 ## 1. Rust Core & `#![no_std]` Gates
 - [x] `cargo test --workspace --features icso-core/cfd3d` passes all unit tests (`18 passed`, `[IMPLEMENTED]`).

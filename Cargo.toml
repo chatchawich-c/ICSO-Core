@@ -22,7 +22,7 @@ version = "0.1.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 authors = ["Chatchawich Chaihong <6610130021@email.psu.ac.th>"]
-repository = "https://github.com/chatchawich-c/icso-core"
+repository = "https://github.com/chatchawich-c/ICSO-Core"
 keywords = ["causal-inference", "sheaf", "no-std", "industrial-edge", "nonparametric"]
 categories = ["science", "mathematics", "embedded", "simulation"]
 

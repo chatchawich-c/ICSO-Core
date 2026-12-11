@@ -1,7 +1,7 @@
-site_name: ICSO (icso-core) Documentation
-site_url: https://chatchawich-c.github.io/icso-core
-repo_url: https://github.com/chatchawich-c/icso-core
-repo_name: icso-core
+site_name: ICSO-Core Documentation
+site_url: https://chatchawich-c.github.io/ICSO-Core
+repo_url: https://github.com/chatchawich-c/ICSO-Core
+repo_name: ICSO-Core
 nav:
 - Home: index.md
 - Q1 Paper Outline: Q1_PAPER_OUTLINE.md

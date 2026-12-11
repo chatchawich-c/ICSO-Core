@@ -1,4 +1,4 @@
-# Consolidated Roadmap & Backlog — `icso-core` & `*Core` Ecosystem
+# Consolidated Roadmap & Backlog — `ICSO-Core` & `*Core` Ecosystem
 
 *(Snapshot of `[WIP]` and `[PLANNED]` items without fabricated metrics or DOIs.)*
 
@@ -34,6 +34,6 @@
   - `Southern Thailand 14 TMD Stations (2013–2022)`
 
 ## 4. `[PLANNED]` Release, Q1 Paper & Ecosystem Integration
-- Tag/Release `CoreHub` / `icso-core` and switch 4 Spoke Repos (`StromaCore`, `InvariaCore`, `AetioCore`, `AnemoCore`) to `git` + `tag` + `default-features = false`; update `Q1_PAPER_OUTLINE.md` & `RELEASE_CHECKLIST.md` + `.docx`
+- Tag/Release `CoreHub` / `ICSO-Core` and switch 4 Spoke Repos (`StromaCore`, `InvariaCore`, `AetioCore`, `AnemoCore`) to `git` + `tag` + `default-features = false`; update `Q1_PAPER_OUTLINE.md` & `RELEASE_CHECKLIST.md` + `.docx`
 - **Paper 23:** GGUF build on Colab, `mmap` binary in `paper23_dual_brain_copilot_live.py`, Mac benchmarks, sync `Manuscript_Paper23_Final.docx`
 - **Colab Pro Phase 4 & `local-research-agent/`:** REAP pruning + `llama-imatrix` + 128-Byte GGUF Repacker + `rag_laplacian` / `code_sandbox` / Async Commit-Rollback-Cite-Check

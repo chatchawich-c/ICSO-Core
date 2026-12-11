@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Sync icso-core Markdown docs into CoreHub docs/spokes/icso-core/
+# Sync icso-core Markdown docs into CoreHub docs/spokes/ICSO-Core/
 # Usage: bash scripts/sync_docs_to_corehub.sh [--dry-run|--apply]
 
 MODE="${1:---dry-run}"
 SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/docs"
 COREHUB_DIR="/Users/chatchawichchaihong/Documents/CoreHub"
-DEST_DIR="${COREHUB_DIR}/docs/spokes/icso-core"
+DEST_DIR="${COREHUB_DIR}/docs/spokes/ICSO-Core"
 
 FILES=(
   "index.md"

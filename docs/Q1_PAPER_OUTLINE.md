@@ -1,4 +1,4 @@
-# `[PLANNED]` Q1 Research Paper Outline — ICSO (`icso-core`)
+# `[PLANNED]` Q1 Research Paper Outline — ICSO-Core
 
 ## Title Positioning
 **Invariant Causal Sheaf-Operator (ICSO): A White-Box, Linear-Time Post-Transformer Architecture for Physical, Causal, and Adversarial Dynamical Systems**
@@ -9,7 +9,7 @@
 
 ## Abstract `[PLANNED]`
 - **Motivation:** Quadratic self-attention ($O(T^2)$) in Transformer / PatchTST / TFT and opaque gradient-boosted ensembles (XGBoost / LightGBM / CatBoost / NGBoost) lack closed-form conservation invariants, anytime-valid sequential Type-I error bounds, and sub-millisecond deterministic execution under strict edge memory budgets (`Peak RSS <= 150.0 MiB`, Wheel `< 5 MiB`).
-- **Architecture:** `icso-core` composes five white-box mathematical stages in linear time $O(n + |E| + p k^2)$ with Zero-Heap hot paths (`#![no_std]`): $\mathcal{L}_{\text{spec}}$ (OD-SCSA), $\mathcal{S}_{\text{sch}}$ (Sheaf-Schrödinger + $L_1$-Theil-Sen), $\mathcal{G}_{\text{SPS}}$ (Matrix-Free SEM–PCA–Sheaf & Woodbury-SEM), $\mathcal{C}_{\text{ACI}}$ (Born-Weibull + Online ACI + Rank $e$-Process + Fokker-Planck spectral gap), and $\Pi_{\text{cons}}$ (Exact box-simplex conservation projection).
+- **Architecture:** `ICSO-Core` composes five white-box mathematical stages in linear time $O(n + |E| + p k^2)$ with Zero-Heap hot paths (`#![no_std]`): $\mathcal{L}_{\text{spec}}$ (OD-SCSA), $\mathcal{S}_{\text{sch}}$ (Sheaf-Schrödinger + $L_1$-Theil-Sen), $\mathcal{G}_{\text{SPS}}$ (Matrix-Free SEM–PCA–Sheaf & Woodbury-SEM), $\mathcal{C}_{\text{ACI}}$ (Born-Weibull + Online ACI + Rank $e$-Process + Fokker-Planck spectral gap), and $\Pi_{\text{cons}}$ (Exact box-simplex conservation projection).
 - **Real-World & Edge Validation:** Designed for head-to-head benchmarking on `RED-BASIS-2026` (`10.5281/zenodo.21211414`), `Cleaned 10-min SCADA` (`10.5281/zenodo.23646100`), and `CARE to Compare` (`10.5281/zenodo.10958774` / `10.5281/zenodo.15846963`) under `SEED = 42`, alongside an on-premise PLC Edge AI bridge (`Siemens SIMATIC Industrial Edge`, `Rockwell FactoryTalk AI`, `Schneider EcoStruxure Edge`).
 
 ---

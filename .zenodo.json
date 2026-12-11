@@ -1,5 +1,5 @@
 {
-  "title": "ICSO (icso-core): Invariant Causal Sheaf-Operator Compute Library",
+  "title": "ICSO-Core: Invariant Causal Sheaf-Operator Compute Library",
   "upload_type": "software",
   "version": "0.1.0",
   "description": "High-performance Pure-Rust (#![no_std], zero C/FORTRAN BLAS, zero-heap hot paths) core library for invariant causal sheaf operators, SEM/PCA/Monarch/Strassen kernels, PyO3 Python and extendr R bindings, and industrial PLC edge bridge, developed under the European Union Erasmus+ CBHE project ECO-WIND (Grant No. ERASMUS-EDU-2025-CBHE-101177220).",
@@ -34,12 +34,12 @@
   ],
   "related_identifiers": [
     {
-      "identifier": "https://github.com/chatchawich-c/icso-core",
+      "identifier": "https://github.com/chatchawich-c/ICSO-Core",
       "relation": "isSupplementTo",
       "resource_type": "software"
     },
     {
-      "identifier": "https://github.com/chatchawich-c/icso-core/tree/v0.1.0",
+      "identifier": "https://github.com/chatchawich-c/ICSO-Core/tree/v0.1.0",
       "relation": "isIdenticalTo",
       "resource_type": "software"
     },
