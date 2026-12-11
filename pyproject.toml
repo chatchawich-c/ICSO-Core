@@ -1,0 +1,22 @@
+[build-system]
+requires = ["maturin>=1.6,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "icso-core"
+version = "0.1.0"
+description = "ICSO (Invariant Causal Sheaf-Operator) Pure-Rust Compute Library with Python/R/PLC Edge bindings"
+requires-python = ">=3.9"
+license = { text = "MIT OR Apache-2.0" }
+dependencies = [
+    "numpy>=1.23",
+]
+
+[project.optional-dependencies]
+polars = ["polars>=0.20"]
+
+[tool.maturin]
+manifest-path = "crates/icso-py/Cargo.toml"
+python-source = "python"
+module-name = "icso._core"
+features = ["pyo3/extension-module"]

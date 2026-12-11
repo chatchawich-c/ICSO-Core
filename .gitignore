@@ -1,0 +1,38 @@
+target/
+dist/
+*.whl
+*.tar.gz
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+site/
+*.o
+*.so
+*.dylib
+*.dll
+crates/icso-r/src/rust/target/
+
+# --- Rust & Cargo ---
+/target/
+crates/*/target/
+**/*.rs.bk
+# --- Python / maturin / Wheels ---
+*.py[cod]
+*$py.class
+/dist/
+/build/
+*.egg-info/
+venv/
+# --- R / extendr / CRAN check ---
+*.Rcheck/
+src/*.o
+src/*.so
+src/*.dll
+.Rhistory
+.RData
+.Rproj.user/
+# --- Backup & OS / Editor ---
+*.bak
+.DS_Store
+Thumbs.db

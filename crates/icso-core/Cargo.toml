@@ -1,0 +1,17 @@
+[package]
+name = "icso-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Core #![no_std] zero-copy types, fixed-size ring buffers, and deterministic PRNG for ICSO."
+
+[features]
+default = []
+std = []
+cfd3d = []
+
+[dependencies]

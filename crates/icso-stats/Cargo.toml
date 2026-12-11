@@ -1,0 +1,18 @@
+[package]
+name = "icso-stats"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Nonparametric #![no_std] statistics: Rank e-Processes, Chatterjee xi_n/T_n, Fast Theil-Sen, Spatial Median, A^2_PW, and Q1 Eval Suite."
+
+[features]
+default = []
+std = ["icso-core/std"]
+
+[dependencies]
+icso-core = { path = "../icso-core", default-features = false }
+libm = { workspace = true }

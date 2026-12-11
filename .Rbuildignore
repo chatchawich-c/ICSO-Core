@@ -1,0 +1,16 @@
+^target/
+^crates/icso-r/target/
+^src/rust-target/
+^\.git
+^\.gitignore$
+^benchmarks/
+^docs/
+^ecosystem/
+^python/
+^scripts/
+^pyproject\.toml$
+^README\.md$
+^icso\.Rcheck/
+^icso_.*\.tar\.gz$
+^crates/icso-py/
+^crates/icso-plc-bridge/
