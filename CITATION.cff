@@ -5,6 +5,7 @@ title: "ICSO-Core"
 version: "0.1.2"
 date-released: "2026-12-13"
 license: Apache-2.0
+doi: 10.5281/zenodo.25149708
 authors:
   - family-names: "Chaihong"
     given-names: "Chatchawich"
