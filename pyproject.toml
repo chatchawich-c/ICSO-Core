@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "icso-core"
-version = "0.1.0"
+version = "0.1.2"
 description = "ICSO (Invariant Causal Sheaf-Operator) Pure-Rust Compute Library with Python/R/PLC Edge bindings"
 requires-python = ">=3.9"
 license = { text = "MIT OR Apache-2.0" }

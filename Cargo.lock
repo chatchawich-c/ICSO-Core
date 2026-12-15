@@ -22,11 +22,11 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
 name = "icso-core"
-version = "0.1.0"
+version = "0.1.2"
 
 [[package]]
 name = "icso-op"
-version = "0.1.0"
+version = "0.1.2"
 dependencies = [
  "icso-core",
  "libm",
@@ -34,7 +34,7 @@ dependencies = [
 
 [[package]]
 name = "icso-plc-bridge"
-version = "0.1.0"
+version = "0.1.2"
 dependencies = [
  "icso-core",
  "icso-op",
@@ -44,7 +44,7 @@ dependencies = [
 
 [[package]]
 name = "icso-py"
-version = "0.1.0"
+version = "0.1.2"
 dependencies = [
  "icso-core",
  "icso-op",
@@ -55,7 +55,7 @@ dependencies = [
 
 [[package]]
 name = "icso-stats"
-version = "0.1.0"
+version = "0.1.2"
 dependencies = [
  "icso-core",
  "libm",
