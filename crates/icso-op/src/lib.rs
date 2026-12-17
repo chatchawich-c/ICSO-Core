@@ -13,10 +13,12 @@
 
 pub mod ab_strassen;
 pub mod certified_guard;
+pub mod fk_thermal_guard;
 pub mod lyapunov_bifurcation;
 pub mod port_hamiltonian_sheaf;
 pub mod sem_pca_sheaf;
 pub mod sheaf_monarch;
+pub mod thermal_budget_ctrl;
 
 pub use anemocore::circular_tobit::CircularTobitModel;
 pub use anemocore::diffraction_comb::NSlitRecursiveComb;
@@ -833,6 +835,85 @@ impl CertifiedIcsoPipeline {
             ph_energy_before,
             ph_energy_after,
         })
+    }
+}
+
+/// Zero-Heap static enum dispatch coupling Stage 5 `\Pi_cons` with P93 (ZOH CBF) and P106 (FK guard).
+#[derive(Clone, Copy, Debug)]
+pub enum ThermalGuardDispatch {
+    None,
+    ThermalBudgetP93 {
+        guard: thermal_budget_ctrl::ThermalZohCbfGuard,
+        eps_fp: f32,
+    },
+    FkThermalP106 {
+        delta_fk: f64,
+        lambda1_k: f64,
+        theta_safe: f64,
+    },
+    CoupledP93P106 {
+        guard: thermal_budget_ctrl::ThermalZohCbfGuard,
+        eps_fp: f32,
+        delta_fk: f64,
+        lambda1_k: f64,
+        theta_safe: f64,
+    },
+}
+
+impl IcsoPipeline5Stage {
+    /// Execute Stages 1–5 followed by static Zero-Heap P93/P106 thermal safety dispatch.
+    #[allow(clippy::too_many_arguments)]
+    pub fn step_with_thermal_guard(
+        &mut self,
+        signal: &[f32],
+        edges: &[SheafEdge],
+        d_diag: &[f32],
+        rank_u: f32,
+        dispatch: ThermalGuardDispatch,
+        out_state: &mut [f32],
+        scratch: &mut [f32],
+    ) -> Result<IcsoStepOutput, IcsoError> {
+        let base = self.step(signal, edges, d_diag, rank_u, out_state, scratch)?;
+        let n = out_state.len();
+        if n > scratch.len() {
+            return Err(IcsoError::BufferTooSmall);
+        }
+        match dispatch {
+            ThermalGuardDispatch::None => {}
+            ThermalGuardDispatch::ThermalBudgetP93 { guard, eps_fp } => {
+                scratch[..n].copy_from_slice(out_state);
+                guard.project_f32(&scratch[..n], eps_fp, out_state)?;
+            }
+            ThermalGuardDispatch::FkThermalP106 {
+                delta_fk,
+                lambda1_k,
+                theta_safe,
+            } => {
+                let _ = fk_thermal_guard::certify_fk_network_margin(delta_fk, lambda1_k)?;
+                for v in out_state.iter_mut() {
+                    if (*v as f64) > theta_safe {
+                        *v = theta_safe as f32;
+                    }
+                }
+            }
+            ThermalGuardDispatch::CoupledP93P106 {
+                guard,
+                eps_fp,
+                delta_fk,
+                lambda1_k,
+                theta_safe,
+            } => {
+                let _ = fk_thermal_guard::certify_fk_network_margin(delta_fk, lambda1_k)?;
+                scratch[..n].copy_from_slice(out_state);
+                guard.project_f32(&scratch[..n], eps_fp, out_state)?;
+                for v in out_state.iter_mut() {
+                    if (*v as f64) > theta_safe {
+                        *v = theta_safe as f32;
+                    }
+                }
+            }
+        }
+        Ok(base)
     }
 }
 

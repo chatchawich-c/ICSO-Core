@@ -46,3 +46,36 @@ ph_avf_step_r <- function(z_k, j_flat, r_diag = 0.0, dt = 0.01) {
 antipodal_coincidence_r <- function(left, right) {
   .Call(wrap__antipodal_coincidence_r, as.double(left), as.double(right))
 }
+
+pontryagin_shadow_derate_r <- function(p_nom, lambda_shadow, thermal_sens, p_min = 0.0, p_max = 1.0) {
+  .Call(
+    wrap__pontryagin_shadow_derate_r,
+    as.double(p_nom),
+    as.double(lambda_shadow),
+    as.double(thermal_sens),
+    as.double(p_min),
+    as.double(p_max)
+  )
+}
+
+thermal_zoh_cbf_project_r <- function(u_nom, temp_curr_k, temp_max_k, temp_amb_nom_k, delta_amb_k, a_decay, b_gain, eps_fp = 1e-7) {
+  .Call(
+    wrap__thermal_zoh_cbf_project_r,
+    as.double(u_nom),
+    as.double(temp_curr_k),
+    as.double(temp_max_k),
+    as.double(temp_amb_nom_k),
+    as.double(delta_amb_k),
+    as.double(a_decay),
+    as.double(b_gain),
+    as.double(eps_fp)
+  )
+}
+
+fk_network_margin_r <- function(delta_fk, lambda1_k = 0.0) {
+  .Call(wrap__fk_network_margin_r, as.double(delta_fk), as.double(lambda1_k))
+}
+
+pi_cons_fk_clamp_r <- function(theta, theta_safe = 0.85) {
+  .Call(wrap__pi_cons_fk_clamp_r, as.double(theta), as.double(theta_safe))
+}

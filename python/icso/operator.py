@@ -12,11 +12,15 @@ from ._core import (
     py_antipodal_coincidence_check,
     py_certified_log_e_process,
     py_fast_theil_sen,
+    py_fk_network_margin,
     py_lyapunov_margin,
     py_ph_avf_step,
+    py_pi_cons_fk_clamp,
+    py_pontryagin_shadow_derate,
     py_project_conservation,
     py_rank_e_process,
     py_spatial_median,
+    py_thermal_zoh_cbf_project,
     py_tightened_safe_projection,
     py_woodbury_sem_solve,
 )
@@ -160,3 +164,43 @@ class ICSOOperator:
     @staticmethod
     def antipodal_coincidence_check(left: Any, right: Any) -> float:
         return py_antipodal_coincidence_check(_as_f32_1d(left), _as_f32_1d(right))
+
+    @staticmethod
+    def pontryagin_shadow_derate(
+        p_nom: float, lambda_shadow: float, thermal_sens: float, p_min: float = 0.0, p_max: float = 1.0
+    ) -> float:
+        return py_pontryagin_shadow_derate(p_nom, lambda_shadow, thermal_sens, p_min, p_max)
+
+    @staticmethod
+    def thermal_zoh_cbf_project(
+        u_nom: Any,
+        temp_curr_k: float,
+        temp_max_k: float,
+        temp_amb_nom_k: float,
+        delta_amb_k: float,
+        a_decay: float,
+        b_gain: float,
+        u_min: float = 0.0,
+        u_max: float = 1.0,
+        eps_fp: float = 1e-7,
+    ) -> np.ndarray:
+        return py_thermal_zoh_cbf_project(
+            _as_f64_1d(u_nom),
+            temp_curr_k,
+            temp_max_k,
+            temp_amb_nom_k,
+            delta_amb_k,
+            a_decay,
+            b_gain,
+            u_min,
+            u_max,
+            eps_fp,
+        )
+
+    @staticmethod
+    def fk_network_margin(delta_fk: float, lambda1_k: float = 0.0) -> float:
+        return py_fk_network_margin(delta_fk, lambda1_k)
+
+    @staticmethod
+    def pi_cons_fk_clamp(theta: Any, theta_safe: float = 0.85) -> tuple[np.ndarray, int]:
+        return py_pi_cons_fk_clamp(_as_f64_1d(theta), theta_safe)

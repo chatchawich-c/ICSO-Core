@@ -7,6 +7,10 @@
 
 use core::fmt;
 
+pub use core_ops::{
+    CoreOpsError, DiscreteGradientPhOp, MatrixFreeOp, SafeProjection, SheafCsrView, SmoothLoss,
+};
+
 /// Default deterministic seed across the `*Core` and `ICSO` ecosystem.
 pub const DEFAULT_SEED: u64 = 42;
 
@@ -19,6 +23,12 @@ pub enum IcsoError {
     BufferTooSmall,
     /// Matrix or capacitance system is singular / near-singular.
     SingularMatrix,
+    /// System matrix is not Hurwitz (real eigenvalue >= 0).
+    NonHurwitz,
+    /// Fixed-point / integer lifting arithmetic exceeds safe dynamic range.
+    OverflowRisk,
+    /// Tightened safety or conservation projection is infeasible.
+    InfeasibleProjection,
     /// Non-finite (`NaN`/`Inf`) or out-of-domain numerical value encountered.
     NumericalInstability,
     /// Invalid configuration parameter (e.g., `alpha <= 0` or `h <= 0`).
@@ -27,12 +37,30 @@ pub enum IcsoError {
     NonConvergence,
 }
 
+impl From<CoreOpsError> for IcsoError {
+    #[inline]
+    fn from(err: CoreOpsError) -> Self {
+        match err {
+            CoreOpsError::InvalidDimension => Self::InvalidDimension,
+            CoreOpsError::BufferTooSmall => Self::BufferTooSmall,
+            CoreOpsError::NonHurwitz => Self::NonHurwitz,
+            CoreOpsError::SingularMatrix => Self::SingularMatrix,
+            CoreOpsError::NonConvergence => Self::NonConvergence,
+            CoreOpsError::InvalidConfig => Self::InvalidConfig,
+            CoreOpsError::NumericalInstability => Self::NumericalInstability,
+        }
+    }
+}
+
 impl fmt::Display for IcsoError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::InvalidDimension => write!(f, "invalid input dimension"),
             Self::BufferTooSmall => write!(f, "caller-provided buffer too small"),
             Self::SingularMatrix => write!(f, "singular or ill-conditioned matrix"),
+            Self::NonHurwitz => write!(f, "system matrix is not Hurwitz"),
+            Self::OverflowRisk => write!(f, "arithmetic overflow risk"),
+            Self::InfeasibleProjection => write!(f, "infeasible tightened safety projection"),
             Self::NumericalInstability => write!(f, "numerical instability (non-finite value)"),
             Self::InvalidConfig => write!(f, "invalid ICSO configuration"),
             Self::NonConvergence => write!(f, "iterative solver failed to converge"),
@@ -168,6 +196,9 @@ impl<'a, T> MatrixMutView<'a, T> {
         Ok(&mut self.data[start..start + self.cols])
     }
 }
+
+/// Fixed-capacity stack/inline ring buffer alias for Zero-Heap streaming telemetry.
+pub type FixedRingBuffer<T, const N: usize> = RingBuffer<T, N>;
 
 /// Fixed-capacity stack/inline ring buffer for Zero-Heap streaming telemetry.
 #[derive(Clone, Debug)]

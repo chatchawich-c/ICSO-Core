@@ -11,9 +11,13 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
+use core_wavelet::lifting_int::{overflow_bound, Cdf53Int};
+use core_wavelet::LiftingScheme;
 use icso_core::{DeterministicRng, IcsoConfig, IcsoError, RingBuffer};
 use icso_op::certified_guard::{project_tightened_safe_f32, CertifiedLogEProcess};
+use icso_op::fk_thermal_guard::certify_fk_network_margin;
 use icso_op::lyapunov_bifurcation::{lyapunov_margin, project_bifurcation_safe_f32};
+use icso_op::thermal_budget_ctrl::{pontryagin_shadow_derate, ThermalZohCbfGuard};
 use icso_op::{IcsoPipeline5Stage, SheafEdge};
 use icso_stats::sequential_rank_e_value;
 
@@ -529,6 +533,116 @@ impl VendorHardwareDriver {
     }
 }
 
+/// Closed-loop telemetry decision embedding Paper 93 (Pontryagin + ZOH CBF) and Paper 106 (FK guard).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ThermalBridgeDecision {
+    pub base: ClosedLoopDecision,
+    pub pontryagin_power: f64,
+    pub fk_margin: f64,
+    pub zoh_safe_setpoints: [f32; 8],
+}
+
+impl EdgeAiClosedLoopBridge {
+    /// Process a PLC telemetry frame with coupled Paper 93 thermal ZOH CBF + Paper 106 FK guard.
+    #[allow(clippy::too_many_arguments)]
+    pub fn process_frame_thermal_p93_p106(
+        &mut self,
+        frame: &PlcFrame,
+        zoh_guard: &ThermalZohCbfGuard,
+        lambda_shadow: f64,
+        thermal_sens: f64,
+        delta_fk: f64,
+        lambda1_k: f64,
+        eps_fp: f32,
+    ) -> Result<ThermalBridgeDecision, IcsoError> {
+        for &c in &frame.channels {
+            if !c.is_finite() {
+                return Err(IcsoError::NumericalInstability);
+            }
+        }
+        let base = self.process_frame(frame)?;
+        let fk_margin = certify_fk_network_margin(delta_fk, lambda1_k)?;
+        let pontryagin_power = pontryagin_shadow_derate(
+            base.setpoints[0] as f64,
+            lambda_shadow,
+            thermal_sens,
+            zoh_guard.u_min,
+            zoh_guard.u_max,
+        )?;
+        let mut zoh_safe_setpoints = [0.0_f32; 8];
+        zoh_guard.project_f32(&base.setpoints, eps_fp, &mut zoh_safe_setpoints)?;
+        Ok(ThermalBridgeDecision {
+            base,
+            pontryagin_power,
+            fk_margin,
+            zoh_safe_setpoints,
+        })
+    }
+}
+
+/// Paper 116 bit-exact integer CDF 5/3 telemetry codec (`#![no_std]`, Zero-Heap).
+pub struct Cdf53TelemetryFrame;
+
+impl Cdf53TelemetryFrame {
+    pub const CHANNELS: usize = 8;
+    pub const WIRE_BYTES: usize = 32;
+
+    /// Encode 8 `i32` ADC sensor samples via reversible CDF 5/3 integer lifting into big-endian bytes,
+    /// certifying `max |coeff| <= overflow_bound(b_max, 1)` against integer overflow.
+    pub fn encode_cdf53_i32_be(
+        samples: &[i32; 8],
+        b_max: i64,
+        out_bytes: &mut [u8],
+    ) -> Result<[i32; 8], IcsoError> {
+        if out_bytes.len() < Self::WIRE_BYTES {
+            return Err(IcsoError::BufferTooSmall);
+        }
+        if b_max <= 0 {
+            return Err(IcsoError::InvalidConfig);
+        }
+        let bound = overflow_bound(b_max, 1);
+        for &s in samples {
+            if (s as i64).abs() > b_max {
+                return Err(IcsoError::OverflowRisk);
+            }
+        }
+        let mut coeffs = *samples;
+        let mut scratch = [0_i32; 8];
+        Cdf53Int.forward_in_place(&mut coeffs, &mut scratch)?;
+        for &c in &coeffs {
+            if (c as i64).abs() > bound {
+                return Err(IcsoError::OverflowRisk);
+            }
+        }
+        for (i, &c) in coeffs.iter().enumerate() {
+            let be = c.to_be_bytes();
+            let off = i * 4;
+            out_bytes[off..off + 4].copy_from_slice(&be);
+        }
+        Ok(coeffs)
+    }
+
+    /// Decode big-endian wire bytes and invert CDF 5/3 lifting bit-exactly (`0`-bit reconstruction error).
+    pub fn decode_cdf53_i32_be(in_bytes: &[u8]) -> Result<[i32; 8], IcsoError> {
+        if in_bytes.len() < Self::WIRE_BYTES {
+            return Err(IcsoError::BufferTooSmall);
+        }
+        let mut coeffs = [0_i32; 8];
+        for (i, slot) in coeffs.iter_mut().enumerate() {
+            let off = i * 4;
+            *slot = i32::from_be_bytes([
+                in_bytes[off],
+                in_bytes[off + 1],
+                in_bytes[off + 2],
+                in_bytes[off + 3],
+            ]);
+        }
+        let mut scratch = [0_i32; 8];
+        Cdf53Int.inverse_in_place(&mut coeffs, &mut scratch)?;
+        Ok(coeffs)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -786,5 +900,121 @@ mod tests {
         for &v in &dec2.base.setpoints {
             assert!((0.0..=1.0).contains(&v));
         }
+    }
+
+    #[test]
+    fn thermal_p93_p106_hooks_and_p116_bitexact_telemetry() {
+        let cfg = IcsoConfig::default();
+        let mut bridge = EdgeAiClosedLoopBridge::new(
+            PlcVendorTarget::SiemensSimaticEdge,
+            PlcProtocol::Profinet,
+            cfg,
+        )
+        .unwrap();
+        let zoh = ThermalZohCbfGuard {
+            temp_curr_k: 340.0,
+            temp_max_k: 350.0,
+            temp_amb_nom_k: 300.0,
+            delta_amb_k: 5.0,
+            a_decay: 0.90,
+            b_gain: 5.0,
+            u_min: 0.0,
+            u_max: 1.0,
+        };
+        let frame = PlcFrame {
+            seq_id: 10,
+            timestamp_ms: 100,
+            protocol: PlcProtocol::ModbusTcp,
+            channels: [0.6; 8],
+        };
+        let dec = bridge
+            .process_frame_thermal_p93_p106(&frame, &zoh, 0.25, 0.4, 0.12, 0.10, 1e-5)
+            .unwrap();
+        assert!(dec.fk_margin > 0.0);
+        assert!(dec.pontryagin_power >= 0.0 && dec.pontryagin_power <= 1.0);
+        for &sp in &dec.zoh_safe_setpoints {
+            assert!((0.0..=1.0).contains(&sp));
+        }
+
+        // NaN / Inf rejection in thermal bridge hook
+        let mut bad_nan = frame;
+        bad_nan.channels[3] = f32::NAN;
+        assert_eq!(
+            bridge.process_frame_thermal_p93_p106(&bad_nan, &zoh, 0.25, 0.4, 0.12, 0.10, 1e-5),
+            Err(IcsoError::NumericalInstability)
+        );
+        let mut bad_inf = frame;
+        bad_inf.channels[2] = f32::INFINITY;
+        assert_eq!(
+            bridge.process_frame_thermal_p93_p106(&bad_inf, &zoh, 0.25, 0.4, 0.12, 0.10, 1e-5),
+            Err(IcsoError::NumericalInstability)
+        );
+
+        // Supercritical FK point rejected
+        assert_eq!(
+            bridge.process_frame_thermal_p93_p106(&frame, &zoh, 0.25, 0.4, 0.40, 0.10, 1e-5),
+            Err(IcsoError::InfeasibleProjection)
+        );
+
+        // P116 bit-exact 0-bit integer CDF 5/3 telemetry roundtrip & overflow guard
+        let samples = [1024_i32, -2048, 32767, -32768, 512, -256, 4096, -128];
+        let mut wire = [0_u8; Cdf53TelemetryFrame::WIRE_BYTES];
+        let coeffs = Cdf53TelemetryFrame::encode_cdf53_i32_be(&samples, 32768, &mut wire).unwrap();
+        assert_eq!(
+            i32::from_be_bytes([wire[0], wire[1], wire[2], wire[3]]),
+            coeffs[0]
+        );
+        let decoded = Cdf53TelemetryFrame::decode_cdf53_i32_be(&wire).unwrap();
+        assert_eq!(decoded, samples);
+
+        assert_eq!(
+            Cdf53TelemetryFrame::encode_cdf53_i32_be(&samples, 1000, &mut wire),
+            Err(IcsoError::OverflowRisk)
+        );
+    }
+
+    #[cfg(feature = "std")]
+    #[test]
+    fn plc_scan_cycle_under_one_millisecond() {
+        extern crate std;
+        let cfg = IcsoConfig::default();
+        let mut bridge = EdgeAiClosedLoopBridge::new(
+            PlcVendorTarget::SiemensSimaticEdge,
+            PlcProtocol::Profinet,
+            cfg,
+        )
+        .unwrap();
+        let zoh = ThermalZohCbfGuard {
+            temp_curr_k: 330.0,
+            temp_max_k: 350.0,
+            temp_amb_nom_k: 300.0,
+            delta_amb_k: 5.0,
+            a_decay: 0.90,
+            b_gain: 5.0,
+            u_min: 0.0,
+            u_max: 1.0,
+        };
+        let frame = PlcFrame {
+            seq_id: 1,
+            timestamp_ms: 1,
+            protocol: PlcProtocol::Profinet,
+            channels: [0.4; 8],
+        };
+        let mut wire = [0_u8; Cdf53TelemetryFrame::WIRE_BYTES];
+        let adc = [100_i32, -200, 300, -400, 500, -600, 700, -800];
+        let t0 = std::time::Instant::now();
+        for _ in 0..100 {
+            let _ = bridge
+                .process_frame_thermal_p93_p106(&frame, &zoh, 0.2, 0.3, 0.1, 0.1, 1e-5)
+                .unwrap();
+            let _ = Cdf53TelemetryFrame::encode_cdf53_i32_be(&adc, 32768, &mut wire).unwrap();
+            let _ = Cdf53TelemetryFrame::decode_cdf53_i32_be(&wire).unwrap();
+        }
+        let per_frame = t0.elapsed() / 100;
+        assert!(
+            per_frame < std::time::Duration::from_millis(1),
+            "Scan time exceeded 1 ms: {:?}",
+            per_frame
+        );
     }
 }

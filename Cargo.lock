@@ -4,12 +4,13 @@ version = 4
 
 [[package]]
 name = "anemocore"
-version = "0.3.6"
-source = "git+https://github.com/chatchawich-c/AnemoCore.git?tag=v0.3.6#465ab77a943010991ff623f6742af4301fab4529"
+version = "0.3.7"
+source = "git+https://github.com/chatchawich-c/AnemoCore.git?tag=v0.3.7#e8ce5806c191cf7c1a69949fe1f2d08a9a745d6a"
 dependencies = [
  "anemocore-cfd3d",
  "core-nonparam",
  "core-ops",
+ "core-wavelet",
  "libm",
  "microfft",
  "rayon",
@@ -20,8 +21,8 @@ dependencies = [
 
 [[package]]
 name = "anemocore-cfd3d"
-version = "0.3.6"
-source = "git+https://github.com/chatchawich-c/AnemoCore.git?tag=v0.3.6#465ab77a943010991ff623f6742af4301fab4529"
+version = "0.3.7"
+source = "git+https://github.com/chatchawich-c/AnemoCore.git?tag=v0.3.7#e8ce5806c191cf7c1a69949fe1f2d08a9a745d6a"
 dependencies = [
  "rayon",
 ]
@@ -97,17 +98,27 @@ checksum = "7e8f1e641542c07631228b1e0dc04b69ae3c1d58ef65d5691a439711d805c698"
 
 [[package]]
 name = "core-nonparam"
-version = "0.1.4"
-source = "git+https://github.com/chatchawich-c/CoreHub.git?tag=v0.1.4#246fe204ae2dcbc5cab7d79a7bb252541e988a80"
+version = "0.1.5"
+source = "git+https://github.com/chatchawich-c/CoreHub.git?tag=v0.1.5#3d0e1466d59e6b8057ca1f7b8a1e0a7c1d251859"
 dependencies = [
  "libm",
 ]
 
 [[package]]
 name = "core-ops"
-version = "0.1.4"
-source = "git+https://github.com/chatchawich-c/CoreHub.git?tag=v0.1.4#246fe204ae2dcbc5cab7d79a7bb252541e988a80"
+version = "0.1.5"
+source = "git+https://github.com/chatchawich-c/CoreHub.git?tag=v0.1.5#3d0e1466d59e6b8057ca1f7b8a1e0a7c1d251859"
 dependencies = [
+ "libm",
+]
+
+[[package]]
+name = "core-wavelet"
+version = "0.1.5"
+source = "git+https://github.com/chatchawich-c/CoreHub.git?tag=v0.1.5#3d0e1466d59e6b8057ca1f7b8a1e0a7c1d251859"
+dependencies = [
+ "core-nonparam",
+ "core-ops",
  "libm",
 ]
 
@@ -427,11 +438,14 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
 name = "icso-core"
-version = "0.1.3"
+version = "0.1.4"
+dependencies = [
+ "core-ops",
+]
 
 [[package]]
 name = "icso-op"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "anemocore",
  "core-nonparam",
@@ -445,8 +459,9 @@ dependencies = [
 
 [[package]]
 name = "icso-plc-bridge"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
+ "core-wavelet",
  "icso-core",
  "icso-op",
  "icso-stats",
@@ -455,7 +470,7 @@ dependencies = [
 
 [[package]]
 name = "icso-py"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "icso-core",
  "icso-op",
@@ -466,7 +481,7 @@ dependencies = [
 
 [[package]]
 name = "icso-stats"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "icso-core",
  "libm",
@@ -483,10 +498,11 @@ dependencies = [
 
 [[package]]
 name = "invariacore-core"
-version = "0.2.3"
-source = "git+https://github.com/chatchawich-c/InvariaCore.git?tag=v0.2.3#49c659eb75a5a2f871a42d5f5efba737a62e6058"
+version = "0.2.4"
+source = "git+https://github.com/chatchawich-c/InvariaCore.git?tag=v0.2.4#a93043e2b294dd4c66fffb30c43fc212e6abc061"
 dependencies = [
  "core-nonparam",
+ "core-ops",
  "libm",
 ]
 
@@ -1042,15 +1058,17 @@ dependencies = [
 
 [[package]]
 name = "sem-dsl"
-version = "0.1.7"
-source = "git+https://github.com/chatchawich-c/AetioCore.git?tag=v0.1.7#1558d66c48c201632782ec67fe57f904bba0181d"
+version = "0.1.8"
+source = "git+https://github.com/chatchawich-c/AetioCore.git?tag=v0.1.8#51ac2579542231e4c069c6afad91bcd7a47b3325"
 
 [[package]]
 name = "sem-pls"
-version = "0.1.7"
-source = "git+https://github.com/chatchawich-c/AetioCore.git?tag=v0.1.7#1558d66c48c201632782ec67fe57f904bba0181d"
+version = "0.1.8"
+source = "git+https://github.com/chatchawich-c/AetioCore.git?tag=v0.1.8#51ac2579542231e4c069c6afad91bcd7a47b3325"
 dependencies = [
  "core-nonparam",
+ "core-ops",
+ "core-wavelet",
  "faer",
  "rayon",
  "sem-dsl",
@@ -1059,8 +1077,8 @@ dependencies = [
 
 [[package]]
 name = "sem-traits"
-version = "0.1.7"
-source = "git+https://github.com/chatchawich-c/AetioCore.git?tag=v0.1.7#1558d66c48c201632782ec67fe57f904bba0181d"
+version = "0.1.8"
+source = "git+https://github.com/chatchawich-c/AetioCore.git?tag=v0.1.8#51ac2579542231e4c069c6afad91bcd7a47b3325"
 
 [[package]]
 name = "seq-macro"
@@ -1144,10 +1162,11 @@ checksum = "fe895eb47f22e2ddd4dabc02bce419d2e643c8e3b585c78158b349195bc24d82"
 
 [[package]]
 name = "stroma-core"
-version = "0.1.3"
-source = "git+https://github.com/chatchawich-c/StromaCore.git?tag=v0.1.3#fc1926eecee0bb05e6dd07b97a4631f7309e267c"
+version = "0.1.4"
+source = "git+https://github.com/chatchawich-c/StromaCore.git?tag=v0.1.4#a103c4d4fb4b4fff657e2cb56a9c11b49392a4cd"
 dependencies = [
  "core-nonparam",
+ "core-ops",
  "libm",
 ]
 

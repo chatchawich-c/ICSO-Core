@@ -341,6 +341,93 @@ fn py_antipodal_coincidence_check<'py>(
     }))
 }
 
+#[pyfunction]
+#[pyo3(signature = (p_nom, lambda_shadow, thermal_sens, p_min=0.0, p_max=1.0))]
+fn py_pontryagin_shadow_derate(
+    py: Python<'_>,
+    p_nom: f64,
+    lambda_shadow: f64,
+    thermal_sens: f64,
+    p_min: f64,
+    p_max: f64,
+) -> PyResult<f64> {
+    py.allow_threads(|| {
+        icso_op::thermal_budget_ctrl::pontryagin_shadow_derate(
+            p_nom,
+            lambda_shadow,
+            thermal_sens,
+            p_min,
+            p_max,
+        )
+    })
+    .map_err(to_py_err)
+}
+
+#[pyfunction]
+#[pyo3(signature = (u_nom, temp_curr_k, temp_max_k, temp_amb_nom_k, delta_amb_k, a_decay, b_gain, u_min=0.0, u_max=1.0, eps_fp=1e-7))]
+#[allow(clippy::too_many_arguments)]
+fn py_thermal_zoh_cbf_project<'py>(
+    py: Python<'py>,
+    u_nom: PyReadonlyArray1<'py, f64>,
+    temp_curr_k: f64,
+    temp_max_k: f64,
+    temp_amb_nom_k: f64,
+    delta_amb_k: f64,
+    a_decay: f64,
+    b_gain: f64,
+    u_min: f64,
+    u_max: f64,
+    eps_fp: f64,
+) -> PyResult<Bound<'py, PyArray1<f64>>> {
+    use icso_core::SafeProjection;
+    let xs = u_nom.as_slice()?;
+    let guard = icso_op::thermal_budget_ctrl::ThermalZohCbfGuard {
+        temp_curr_k,
+        temp_max_k,
+        temp_amb_nom_k,
+        delta_amb_k,
+        a_decay,
+        b_gain,
+        u_min,
+        u_max,
+    };
+    let out = py
+        .allow_threads(|| {
+            let mut out = vec![0.0_f64; xs.len()];
+            guard
+                .project_in_place(xs, eps_fp, &mut out)
+                .map_err(icso_core::IcsoError::from)?;
+            Ok(out)
+        })
+        .map_err(to_py_err)?;
+    Ok(out.into_pyarray_bound(py))
+}
+
+#[pyfunction]
+#[pyo3(signature = (delta_fk, lambda1_k=0.0))]
+fn py_fk_network_margin(py: Python<'_>, delta_fk: f64, lambda1_k: f64) -> PyResult<f64> {
+    py.allow_threads(|| icso_op::fk_thermal_guard::certify_fk_network_margin(delta_fk, lambda1_k))
+        .map_err(to_py_err)
+}
+
+#[pyfunction]
+#[pyo3(signature = (theta, theta_safe=0.85))]
+fn py_pi_cons_fk_clamp<'py>(
+    py: Python<'py>,
+    theta: PyReadonlyArray1<'py, f64>,
+    theta_safe: f64,
+) -> PyResult<(Bound<'py, PyArray1<f64>>, usize)> {
+    let xs = theta.as_slice()?;
+    let (out, cnt) = py
+        .allow_threads(|| {
+            let mut out = xs.to_vec();
+            let cnt = icso_op::fk_thermal_guard::pi_cons_fk_clamp(&mut out, theta_safe)?;
+            Ok((out, cnt))
+        })
+        .map_err(to_py_err)?;
+    Ok((out.into_pyarray_bound(py), cnt))
+}
+
 #[pymodule]
 fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(icso_step_5stage, m)?)?;
@@ -357,5 +444,9 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(py_tightened_safe_projection, m)?)?;
     m.add_function(wrap_pyfunction!(py_ph_avf_step, m)?)?;
     m.add_function(wrap_pyfunction!(py_antipodal_coincidence_check, m)?)?;
+    m.add_function(wrap_pyfunction!(py_pontryagin_shadow_derate, m)?)?;
+    m.add_function(wrap_pyfunction!(py_thermal_zoh_cbf_project, m)?)?;
+    m.add_function(wrap_pyfunction!(py_fk_network_margin, m)?)?;
+    m.add_function(wrap_pyfunction!(py_pi_cons_fk_clamp, m)?)?;
     Ok(())
 }

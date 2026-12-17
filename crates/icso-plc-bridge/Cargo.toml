@@ -9,11 +9,12 @@ description = "Industrial PLC Edge AI closed-loop simulator and protocol bridge 
 
 [features]
 default = []
-std = ["icso-core/std", "icso-op/std", "icso-stats/std"]
+std = ["icso-core/std", "icso-op/std", "icso-stats/std", "core-wavelet/std"]
 spokes-alloc = ["icso-op/spokes-alloc"]
 
 [dependencies]
 icso-core = { path = "../icso-core", default-features = false }
 icso-op = { path = "../icso-op", default-features = false }
 icso-stats = { path = "../icso-stats", default-features = false }
+core-wavelet = { git = "https://github.com/chatchawich-c/CoreHub.git", tag = "v0.1.5", default-features = false }
 libm = { workspace = true }

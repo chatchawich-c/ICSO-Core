@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use ICSO-Core in your research or benchmarks, please cite it using the metadata from this file."
 type: software
 title: "ICSO-Core"
-version: "0.1.3"
+version: \"0.1.4\"
 date-released: "2026-12-13"
 license: Apache-2.0
 doi: 10.5281/zenodo.25149708

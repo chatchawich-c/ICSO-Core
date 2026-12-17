@@ -176,6 +176,76 @@ fn antipodal_coincidence_r(left: &[f64], right: &[f64]) -> f64 {
     e
 }
 
+/// Paper 93: Pontryagin closed-form thermal shadow-price derating from R.
+/// @export
+#[extendr]
+fn pontryagin_shadow_derate_r(
+    p_nom: f64,
+    lambda_shadow: f64,
+    thermal_sens: f64,
+    p_min: f64,
+    p_max: f64,
+) -> f64 {
+    icso_op::thermal_budget_ctrl::pontryagin_shadow_derate(
+        p_nom,
+        lambda_shadow,
+        thermal_sens,
+        p_min,
+        p_max,
+    )
+    .unwrap_or(f64::NAN)
+}
+
+/// Paper 93: IEEE-754 tightened discrete ZOH CBF projection from R.
+/// @export
+#[extendr]
+#[allow(clippy::too_many_arguments)]
+fn thermal_zoh_cbf_project_r(
+    u_nom: &[f64],
+    temp_curr_k: f64,
+    temp_max_k: f64,
+    temp_amb_nom_k: f64,
+    delta_amb_k: f64,
+    a_decay: f64,
+    b_gain: f64,
+    eps_fp: f64,
+) -> Doubles {
+    use icso_core::SafeProjection;
+    let guard = icso_op::thermal_budget_ctrl::ThermalZohCbfGuard {
+        temp_curr_k,
+        temp_max_k,
+        temp_amb_nom_k,
+        delta_amb_k,
+        a_decay,
+        b_gain,
+        u_min: 0.0,
+        u_max: 1.0,
+    };
+    let mut out = vec![0.0_f64; u_nom.len()];
+    if guard.project_in_place(u_nom, eps_fp, &mut out).is_err() {
+        return Doubles::from_values(vec![f64::NAN; u_nom.len()]);
+    }
+    Doubles::from_values(out)
+}
+
+/// Paper 106: Semenov-Frank-Kamenetskii network bifurcation margin from R.
+/// @export
+#[extendr]
+fn fk_network_margin_r(delta_fk: f64, lambda1_k: f64) -> f64 {
+    icso_op::fk_thermal_guard::certify_fk_network_margin(delta_fk, lambda1_k).unwrap_or(f64::NAN)
+}
+
+/// Paper 106: Forward-invariant Pi_cons FK clamp from R.
+/// @export
+#[extendr]
+fn pi_cons_fk_clamp_r(theta: &[f64], theta_safe: f64) -> Doubles {
+    let mut out = theta.to_vec();
+    if icso_op::fk_thermal_guard::pi_cons_fk_clamp(&mut out, theta_safe).is_err() {
+        return Doubles::from_values(vec![f64::NAN; theta.len()]);
+    }
+    Doubles::from_values(out)
+}
+
 extendr_module! {
     mod icso;
     fn icso_step_5stage_r;
@@ -188,4 +258,8 @@ extendr_module! {
     fn tightened_safe_projection_r;
     fn ph_avf_step_r;
     fn antipodal_coincidence_r;
+    fn pontryagin_shadow_derate_r;
+    fn thermal_zoh_cbf_project_r;
+    fn fk_network_margin_r;
+    fn pi_cons_fk_clamp_r;
 }
