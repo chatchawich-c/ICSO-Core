@@ -1,6 +1,6 @@
 # ICSO-Core — Invariant Causal Sheaf-Operator Compute Library
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25149708.svg)](https://doi.org/10.5281/zenodo.25149708)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25149707.svg)](https://doi.org/10.5281/zenodo.25149707)
 
 [![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://chatchawich-c.github.io/ICSO-Core/)
 [![CoreHub](https://img.shields.io/badge/ecosystem-CoreHub%20Portal-indigo)](https://chatchawich-c.github.io/CoreHub/)

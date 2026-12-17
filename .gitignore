@@ -36,3 +36,4 @@ src/*.dll
 *.bak
 .DS_Store
 Thumbs.db
+catboost_info/
