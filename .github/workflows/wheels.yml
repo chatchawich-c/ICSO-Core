@@ -9,6 +9,12 @@ on:
     branches: [ main ]
     tags: [ "v*" ]
   workflow_dispatch:
+    inputs:
+      force_release:
+        description: "Force build & publish even if tag already exists"
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   check-release:
@@ -38,8 +44,14 @@ jobs:
           ')
           TAG="v${VERSION}"
           if git ls-remote --tags origin "refs/tags/${TAG}" | grep -q "${TAG}"; then
-            echo "Tag ${TAG} already exists; skipping release."
-            echo "should_release=false" >> "$GITHUB_OUTPUT"
+            if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.force_release }}" == "true" ]]; then
+              echo "Tag ${TAG} already exists; force_release=true -> proceeding without re-tagging."
+              echo "should_release=true" >> "$GITHUB_OUTPUT"
+              echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+            else
+              echo "Tag ${TAG} already exists; skipping release."
+              echo "should_release=false" >> "$GITHUB_OUTPUT"
+            fi
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
