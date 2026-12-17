@@ -11,9 +11,17 @@ description = "5-Stage Invariant Causal Sheaf-Operator (#![no_std], Zero-Heap ho
 
 [features]
 default = []
-std = ["icso-core/std"]
-cfd3d = ["icso-core/cfd3d"]
+std = ["icso-core/std", "core-nonparam/std", "core-ops/std", "anemocore/std", "stroma-core/std"]
+cfd3d = ["icso-core/cfd3d", "anemocore/cfd3d"]
+spokes-alloc = ["dep:invariacore-core"]
+causal-jnf = ["std", "dep:sem-pls"]
 
 [dependencies]
 icso-core = { path = "../icso-core", default-features = false }
 libm = { workspace = true }
+core-nonparam = { git = "https://github.com/chatchawich-c/CoreHub.git", tag = "v0.1.4", default-features = false }
+core-ops = { git = "https://github.com/chatchawich-c/CoreHub.git", tag = "v0.1.4", default-features = false }
+anemocore = { git = "https://github.com/chatchawich-c/AnemoCore.git", tag = "v0.3.6", default-features = false }
+stroma-core = { git = "https://github.com/chatchawich-c/StromaCore.git", tag = "v0.1.3", default-features = false }
+invariacore-core = { git = "https://github.com/chatchawich-c/InvariaCore.git", tag = "v0.2.3", default-features = false, optional = true }
+sem-pls = { git = "https://github.com/chatchawich-c/AetioCore.git", tag = "v0.1.7", optional = true }

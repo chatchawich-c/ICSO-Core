@@ -90,6 +90,92 @@ fn project_conservation_r(x: &[f64], target_sum: f64) -> Doubles {
     Doubles::from_values(xf.into_iter().map(|v| v as f64))
 }
 
+/// Paper 81: Continuous Lyapunov stability margin from R.
+/// @export
+#[extendr]
+fn lyapunov_margin_r(a_flat: &[f64], q_flat: &[f64], dim: i32) -> f64 {
+    let d = dim.max(1) as usize;
+    let mut p = vec![0.0_f64; d * d];
+    if icso_op::lyapunov_bifurcation::solve_lyapunov_small(a_flat, q_flat, d, &mut p).is_err() {
+        return f64::NAN;
+    }
+    icso_op::lyapunov_bifurcation::lyapunov_margin(a_flat, &p, d).unwrap_or(f64::NAN)
+}
+
+/// Paper 83: Certified finite-precision Log-e-Process from R.
+/// @export
+#[extendr]
+fn certified_log_e_process_r(ranks_u: &[f64], lambda_bet: f64, alpha: f64) -> List {
+    if let Ok(mut proc) = icso_op::certified_guard::CertifiedLogEProcess::new(alpha) {
+        let mut rejected = false;
+        for &u in ranks_u {
+            match proc.step(u, lambda_bet) {
+                Ok(r) => rejected |= r,
+                Err(_) => return list!(log_wealth = f64::NAN, err_bound = f64::NAN, rejected = false),
+            }
+        }
+        return list!(
+            log_wealth = proc.log_wealth_hat,
+            err_bound = proc.err_bound,
+            rejected = rejected
+        );
+    }
+    list!(log_wealth = f64::NAN, err_bound = f64::NAN, rejected = false)
+}
+
+/// Paper 83: Tightened safe conservation projection from R.
+/// @export
+#[extendr]
+fn tightened_safe_projection_r(x: &[f64], target_sum: f64, eps_fp: f64) -> Doubles {
+    let xf: Vec<f32> = x.iter().map(|&v| v as f32).collect();
+    let mut out = vec![0.0_f32; xf.len()];
+    let _ = icso_op::certified_guard::project_tightened_safe_f32(
+        &xf,
+        target_sum as f32,
+        0.0,
+        1.0,
+        eps_fp as f32,
+        &mut out,
+    );
+    Doubles::from_values(out.into_iter().map(|v| v as f64))
+}
+
+/// Paper 84a: Discrete-Gradient AVF Port-Hamiltonian step from R.
+/// @export
+#[extendr]
+fn ph_avf_step_r(z_k: &[f64], j_flat: &[f64], r_diag: f64, dt: f64) -> List {
+    let zf: Vec<f32> = z_k.iter().map(|&v| v as f32).collect();
+    let jf: Vec<f32> = j_flat.iter().map(|&v| v as f32).collect();
+    let mut zn = vec![0.0_f32; zf.len()];
+    match icso_op::port_hamiltonian_sheaf::step_ph_avf_f32(
+        &zf,
+        &jf,
+        r_diag as f32,
+        dt as f32,
+        &mut zn,
+    ) {
+        Ok((h0, h1)) => list!(
+            state = zn.into_iter().map(|v| v as f64).collect::<Vec<f64>>(),
+            energy_before = h0,
+            energy_after = h1
+        ),
+        Err(_) => list!(state = Vec::<f64>::new(), energy_before = f64::NAN, energy_after = f64::NAN),
+    }
+}
+
+/// Paper 88: Antipodal zero-sum conservation energy floor from R.
+/// @export
+#[extendr]
+fn antipodal_coincidence_r(left: &[f64], right: &[f64]) -> f64 {
+    let n = left.len().min(right.len());
+    let mut e = 0.0_f64;
+    for i in 0..n {
+        let s = left[i] + right[i];
+        e += s * s;
+    }
+    e
+}
+
 extendr_module! {
     mod icso;
     fn icso_step_5stage_r;
@@ -97,4 +183,9 @@ extendr_module! {
     fn fast_theil_sen_r;
     fn rank_e_process_r;
     fn project_conservation_r;
+    fn lyapunov_margin_r;
+    fn certified_log_e_process_r;
+    fn tightened_safe_projection_r;
+    fn ph_avf_step_r;
+    fn antipodal_coincidence_r;
 }

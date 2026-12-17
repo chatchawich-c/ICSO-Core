@@ -6,16 +6,21 @@ from ._core import (
     chatterjee_xi,
     icso_step_5stage,
     py_anderson_darling_pw,
+    py_antipodal_coincidence_check,
+    py_certified_log_e_process,
     py_fast_theil_sen,
     py_fp_spectral_gap,
+    py_lyapunov_margin,
+    py_ph_avf_step,
     py_project_conservation,
     py_rank_e_process,
     py_spatial_median,
+    py_tightened_safe_projection,
     py_woodbury_sem_solve,
 )
 from .operator import ICSOOperator, RankEProcessGuard
 
-__version__ = "0.1.2"
+__version__ = "0.1.3"
 
 __all__ = [
     "__version__",
@@ -30,4 +35,9 @@ __all__ = [
     "py_woodbury_sem_solve",
     "py_project_conservation",
     "py_fp_spectral_gap",
+    "py_lyapunov_margin",
+    "py_certified_log_e_process",
+    "py_tightened_safe_projection",
+    "py_ph_avf_step",
+    "py_antipodal_coincidence_check",
 ]

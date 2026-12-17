@@ -4,6 +4,9 @@
 #![allow(clippy::useless_conversion)]
 
 use icso_core::IcsoConfig;
+use icso_op::certified_guard::{project_tightened_safe_f32, CertifiedLogEProcess};
+use icso_op::lyapunov_bifurcation::{lyapunov_margin, map_ops_err, solve_lyapunov_small};
+use icso_op::port_hamiltonian_sheaf::step_ph_avf_f32;
 use icso_op::{
     fp_spectral_gap, project_conservation, woodbury_sem_solve, IcsoPipeline5Stage, SheafEdge,
 };
@@ -229,6 +232,115 @@ fn py_fp_spectral_gap<'py>(
     .map_err(to_py_err)
 }
 
+#[pyfunction]
+#[pyo3(signature = (a_mat, q_mat))]
+fn py_lyapunov_margin<'py>(
+    py: Python<'py>,
+    a_mat: PyReadonlyArray2<'py, f64>,
+    q_mat: PyReadonlyArray2<'py, f64>,
+) -> PyResult<f64> {
+    let d = a_mat.shape()[0];
+    if a_mat.shape()[1] != d || q_mat.shape()[0] != d || q_mat.shape()[1] != d {
+        return Err(PyValueError::new_err(
+            "a_mat and q_mat must be square d x d",
+        ));
+    }
+    let a = a_mat.as_slice()?;
+    let q = q_mat.as_slice()?;
+    py.allow_threads(|| {
+        let mut p = vec![0.0_f64; d * d];
+        solve_lyapunov_small(a, q, d, &mut p).map_err(map_ops_err)?;
+        lyapunov_margin(a, &p, d).map_err(map_ops_err)
+    })
+    .map_err(to_py_err)
+}
+
+#[pyfunction]
+#[pyo3(signature = (ranks_u, lambda_bet=0.75, alpha=0.05))]
+fn py_certified_log_e_process<'py>(
+    py: Python<'py>,
+    ranks_u: PyReadonlyArray1<'py, f64>,
+    lambda_bet: f64,
+    alpha: f64,
+) -> PyResult<(f64, f64, bool)> {
+    let s = ranks_u.as_slice()?;
+    py.allow_threads(|| {
+        let mut proc = CertifiedLogEProcess::new(alpha)?;
+        let mut rejected = false;
+        for &u in s {
+            rejected |= proc.step(u, lambda_bet)?;
+        }
+        Ok((proc.log_wealth_hat, proc.err_bound, rejected))
+    })
+    .map_err(to_py_err)
+}
+
+#[pyfunction]
+#[pyo3(signature = (x, target_sum=1.0, lower=0.0, upper=1.0, eps_fp=1e-5))]
+fn py_tightened_safe_projection<'py>(
+    py: Python<'py>,
+    x: PyReadonlyArray1<'py, f32>,
+    target_sum: f32,
+    lower: f32,
+    upper: f32,
+    eps_fp: f32,
+) -> PyResult<Bound<'py, PyArray1<f32>>> {
+    let xs = x.as_slice()?;
+    let out = py
+        .allow_threads(|| {
+            let mut out = vec![0.0_f32; xs.len()];
+            project_tightened_safe_f32(xs, target_sum, lower, upper, eps_fp, &mut out)?;
+            Ok(out)
+        })
+        .map_err(to_py_err)?;
+    Ok(out.into_pyarray_bound(py))
+}
+
+#[pyfunction]
+#[pyo3(signature = (z_k, j_mat, r_diag=0.0, dt=0.01))]
+fn py_ph_avf_step<'py>(
+    py: Python<'py>,
+    z_k: PyReadonlyArray1<'py, f32>,
+    j_mat: PyReadonlyArray2<'py, f32>,
+    r_diag: f32,
+    dt: f32,
+) -> PyResult<(Bound<'py, PyArray1<f32>>, f64, f64)> {
+    let z = z_k.as_slice()?;
+    let d = z.len();
+    if j_mat.shape()[0] != d || j_mat.shape()[1] != d {
+        return Err(PyValueError::new_err("j_mat must be d x d matching z_k"));
+    }
+    let j = j_mat.as_slice()?;
+    let (zn, h0, h1) = py
+        .allow_threads(|| {
+            let mut zn = vec![0.0_f32; d];
+            let (h0, h1) = step_ph_avf_f32(z, j, r_diag, dt, &mut zn)?;
+            Ok((zn, h0, h1))
+        })
+        .map_err(to_py_err)?;
+    Ok((zn.into_pyarray_bound(py), h0, h1))
+}
+
+#[pyfunction]
+#[pyo3(signature = (left, right))]
+fn py_antipodal_coincidence_check<'py>(
+    py: Python<'py>,
+    left: PyReadonlyArray1<'py, f32>,
+    right: PyReadonlyArray1<'py, f32>,
+) -> PyResult<f64> {
+    let l = left.as_slice()?;
+    let r = right.as_slice()?;
+    let n = l.len().min(r.len());
+    Ok(py.allow_threads(|| {
+        let mut e = 0.0_f64;
+        for i in 0..n {
+            let s = (l[i] as f64) + (r[i] as f64);
+            e += s * s;
+        }
+        e
+    }))
+}
+
 #[pymodule]
 fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(icso_step_5stage, m)?)?;
@@ -240,5 +352,10 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(py_woodbury_sem_solve, m)?)?;
     m.add_function(wrap_pyfunction!(py_project_conservation, m)?)?;
     m.add_function(wrap_pyfunction!(py_fp_spectral_gap, m)?)?;
+    m.add_function(wrap_pyfunction!(py_lyapunov_margin, m)?)?;
+    m.add_function(wrap_pyfunction!(py_certified_log_e_process, m)?)?;
+    m.add_function(wrap_pyfunction!(py_tightened_safe_projection, m)?)?;
+    m.add_function(wrap_pyfunction!(py_ph_avf_step, m)?)?;
+    m.add_function(wrap_pyfunction!(py_antipodal_coincidence_check, m)?)?;
     Ok(())
 }

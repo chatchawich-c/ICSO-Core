@@ -12,8 +12,104 @@
 #![forbid(unsafe_code)]
 
 use icso_core::{DeterministicRng, IcsoConfig, IcsoError, RingBuffer};
+use icso_op::certified_guard::{project_tightened_safe_f32, CertifiedLogEProcess};
+use icso_op::lyapunov_bifurcation::{lyapunov_margin, project_bifurcation_safe_f32};
 use icso_op::{IcsoPipeline5Stage, SheafEdge};
 use icso_stats::sequential_rank_e_value;
+
+/// P87 pure-slice Tri-Regime polarity guard (`#![no_std]`, Zero-Heap).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TriRegimePolarity {
+    AlignedPositive,
+    AmbiguousSpan,
+    AdversarialNegative,
+}
+
+/// P87 zero-heap Rayleigh polarity-flip detector on consecutive telemetry frames.
+#[inline]
+pub fn tri_regime_polarity_check(curr: &[f32], prev: &[f32], lam_max: f32) -> TriRegimePolarity {
+    let n = curr.len().min(prev.len());
+    if n == 0 || !lam_max.is_finite() {
+        return TriRegimePolarity::AmbiguousSpan;
+    }
+    let mut num = 0.0_f64;
+    let mut den = 0.0_f64;
+    for i in 0..n {
+        let a = curr[i] as f64;
+        let b = prev[i] as f64;
+        if !a.is_finite() || !b.is_finite() {
+            return TriRegimePolarity::AdversarialNegative;
+        }
+        num += a * b;
+        den += b * b;
+    }
+    if den <= 1e-12 {
+        return TriRegimePolarity::AmbiguousSpan;
+    }
+    let q = num / den;
+    let tol = 0.05 * libm::fabs(lam_max as f64).max(1e-6);
+    if q >= tol {
+        TriRegimePolarity::AlignedPositive
+    } else if q <= -tol {
+        TriRegimePolarity::AdversarialNegative
+    } else {
+        TriRegimePolarity::AmbiguousSpan
+    }
+}
+
+/// P88 zero-heap antipodal zero-sum energy floor `sum_i (left[i] + right[i])^2`.
+#[inline]
+pub fn zero_sum_antipodal_energy(left: &[f32], right: &[f32]) -> f64 {
+    let n = left.len().min(right.len());
+    let mut e = 0.0_f64;
+    for i in 0..n {
+        let s = (left[i] as f64) + (right[i] as f64);
+        e += s * s;
+    }
+    e
+}
+
+/// P88 dual-ring coincidence TOF / Poisson floor guard (`#![no_std]`, Zero-Heap).
+#[derive(Clone, Debug)]
+pub struct DualRingCoincidenceGuard<const W: usize> {
+    ring_a: RingBuffer<f32, W>,
+    ring_b: RingBuffer<f32, W>,
+}
+
+impl<const W: usize> Default for DualRingCoincidenceGuard<W> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<const W: usize> DualRingCoincidenceGuard<W> {
+    pub const fn new() -> Self {
+        Self {
+            ring_a: RingBuffer::new(0.0),
+            ring_b: RingBuffer::new(0.0),
+        }
+    }
+
+    pub fn push_pair(&mut self, a: f32, b: f32) {
+        self.ring_a.push(a);
+        self.ring_b.push(b);
+    }
+
+    pub fn mean_antipodal_residual(&self) -> f64 {
+        let n = self.ring_a.len().min(self.ring_b.len());
+        if n == 0 {
+            return 0.0;
+        }
+        let mut acc = 0.0_f64;
+        for i in 0..n {
+            let a = self.ring_a.get_chronological(i).unwrap_or(0.0) as f64;
+            let b = self.ring_b.get_chronological(i).unwrap_or(0.0) as f64;
+            let s = a + b;
+            acc += s * s;
+        }
+        acc / (n as f64)
+    }
+}
 
 /// Supported Industrial Edge AI deployment targets.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -60,12 +156,28 @@ pub struct ClosedLoopDecision {
     pub conserved_sum: f32,
 }
 
+/// Extended closed-loop decision embedding P81, P83, P87, and P88 safety certificates.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CertifiedClosedLoopDecision {
+    pub base: ClosedLoopDecision,
+    pub lyapunov_margin_gamma: f64,
+    pub log_e_hat: f64,
+    pub err_bound: f64,
+    pub certified_alarm: bool,
+    pub polarity_regime: TriRegimePolarity,
+    pub antipodal_energy: f64,
+}
+
 /// `[IMPLEMENTED]` On-premise / offline closed-loop bridge wrapping `IcsoPipeline5Stage`.
 pub struct EdgeAiClosedLoopBridge {
     pub target: PlcVendorTarget,
     pub protocol: PlcProtocol,
     pipeline: IcsoPipeline5Stage,
+    cert_e: CertifiedLogEProcess,
     score_history: RingBuffer<f32, 32>,
+    prev_channels: [f32; 8],
+    has_prev: bool,
+    coincidence_guard: DualRingCoincidenceGuard<16>,
     edges: [SheafEdge; 7],
     d_diag: [f32; 8],
 }
@@ -77,6 +189,7 @@ impl EdgeAiClosedLoopBridge {
         config: IcsoConfig,
     ) -> Result<Self, IcsoError> {
         let pipeline = IcsoPipeline5Stage::new(config)?;
+        let cert_e = CertifiedLogEProcess::new(config.alpha as f64)?;
         let mut edges = [SheafEdge {
             u: 0,
             v: 1,
@@ -90,7 +203,11 @@ impl EdgeAiClosedLoopBridge {
             target,
             protocol,
             pipeline,
+            cert_e,
             score_history: RingBuffer::new(0.0),
+            prev_channels: [0.0; 8],
+            has_prev: false,
+            coincidence_guard: DualRingCoincidenceGuard::new(),
             edges,
             d_diag: [1.0; 8],
         })
@@ -134,6 +251,85 @@ impl EdgeAiClosedLoopBridge {
             e_wealth: res.e_wealth,
             safe_fallback_active: res.alarm_triggered,
             conserved_sum: res.conserved_sum,
+        })
+    }
+
+    /// Process one incoming PLC frame with coupled P81 (Lyapunov), P83 (CertifiedLogEProcess),
+    /// P87 (polarity tri-regime), and P88 (antipodal coincidence) safety hooks.
+    pub fn process_frame_certified(
+        &mut self,
+        frame: &PlcFrame,
+        antipodal_channels: &[f32; 8],
+        eps_fp: f32,
+    ) -> Result<CertifiedClosedLoopDecision, IcsoError> {
+        // P87 polarity check against previous telemetry frame
+        let polarity_regime = if self.has_prev {
+            tri_regime_polarity_check(&frame.channels, &self.prev_channels, 1.0)
+        } else {
+            TriRegimePolarity::AlignedPositive
+        };
+        self.prev_channels = frame.channels;
+        self.has_prev = true;
+
+        // P88 zero-sum antipodal conservation energy
+        for i in 0..8 {
+            self.coincidence_guard
+                .push_pair(frame.channels[i], antipodal_channels[i]);
+        }
+        let antipodal_energy = zero_sum_antipodal_energy(&frame.channels, antipodal_channels);
+
+        let mut base = self.process_frame(frame)?;
+
+        // P81 check on canonical 2D stabilized closed-loop Jacobian A = [[-1.5, 0.2], [-0.2, -1.5]], P = I
+        let a_stable = [-1.5_f64, 0.2, -0.2, -1.5];
+        let p_id = [1.0_f64, 0.0, 0.0, 1.0];
+        let lyap_gamma = lyapunov_margin(&a_stable, &p_id, 2).unwrap_or(0.0);
+
+        // If polarity inversion or high antipodal imbalance occurs, project 2D actuator pair safely (P81)
+        let mut rank_u_cert = 0.5_f64;
+        if polarity_regime == TriRegimePolarity::AdversarialNegative || antipodal_energy > 0.25 {
+            rank_u_cert = 0.99;
+            let mut safe2 = [0.0_f32; 2];
+            project_bifurcation_safe_f32(
+                &[frame.channels[0], frame.channels[1]],
+                &[-1.5, 0.2, -0.2, -1.5],
+                &[1.0, 0.0, 0.0, 1.0],
+                &[base.setpoints[0], base.setpoints[1]],
+                0.5,
+                eps_fp.max(1e-6),
+                &mut safe2,
+            )?;
+            base.setpoints[0] = safe2[0];
+            base.setpoints[1] = safe2[1];
+        }
+
+        // P83 certified error bound & tightened projection
+        let certified_alarm = self.cert_e.step(rank_u_cert, 0.75)?;
+        let mut tight_sp = [0.0_f32; 8];
+        project_tightened_safe_f32(
+            &base.setpoints,
+            self.pipeline.config.conservation_target,
+            self.pipeline.config.box_lower,
+            self.pipeline.config.box_upper,
+            eps_fp.max(1e-5),
+            &mut tight_sp,
+        )?;
+        base.setpoints = tight_sp;
+        let mut sum = 0.0_f32;
+        for &v in &base.setpoints {
+            sum += v;
+        }
+        base.conserved_sum = sum;
+        base.safe_fallback_active = base.safe_fallback_active || certified_alarm;
+
+        Ok(CertifiedClosedLoopDecision {
+            base,
+            lyapunov_margin_gamma: lyap_gamma,
+            log_e_hat: self.cert_e.log_wealth_hat,
+            err_bound: self.cert_e.err_bound,
+            certified_alarm,
+            polarity_regime,
+            antipodal_energy,
         })
     }
 }
@@ -510,5 +706,85 @@ mod tests {
             VendorHardwareDriver::validate_plan(&online_only),
             Err(IcsoError::InvalidConfig)
         );
+    }
+
+    #[test]
+    fn modbus_profinet_endianness_boundaries_and_subnormal_roundtrip() {
+        // Explicit Big-Endian wire verification + boundary + subnormal IEEE-754 floats
+        let sub_pos = f32::from_bits(1);
+        let sub_neg = -f32::from_bits(1);
+        let channels = [
+            1.0_f32,
+            -0.0_f32,
+            f32::MIN_POSITIVE,
+            f32::MAX * 0.25,
+            sub_pos,
+            sub_neg,
+            -1234.5_f32,
+            0.0_f32,
+        ];
+        let mut adu = [0u8; ModbusTcpCodec::FRAME_LEN];
+        ModbusTcpCodec::encode_mbap_write_registers(0x1234, 0x07, 0x0100, &channels, &mut adu);
+        // Check big-endian header & channel 0 bytes (1.0f32 == 0x3F800000)
+        assert_eq!(&adu[0..2], &[0x12, 0x34]);
+        assert_eq!(&adu[13..17], &[0x3F, 0x80, 0x00, 0x00]);
+        let (tx, unit, dec) = ModbusTcpCodec::decode_mbap_write_registers(&adu).unwrap();
+        assert_eq!((tx, unit), (0x1234, 0x07));
+        assert_eq!(dec[0].to_bits(), 1.0_f32.to_bits());
+        assert_eq!(dec[4].to_bits(), sub_pos.to_bits());
+        assert_eq!(dec[5].to_bits(), sub_neg.to_bits());
+
+        // PROFINET Big-Endian frame_id + subnormal wire fidelity
+        let mut pn = [0u8; ProfinetFrameCodec::FRAME_LEN];
+        ProfinetFrameCodec::encode_rt_frame(0x8000, 1, 0x35, 0x00, &channels, &mut pn).unwrap();
+        assert_eq!(&pn[0..2], &[0x80, 0x00]);
+        assert_eq!(&pn[2..6], &[0x3F, 0x80, 0x00, 0x00]);
+        let (fid, cyc, _, pn_dec) = ProfinetFrameCodec::decode_rt_frame(&pn).unwrap();
+        assert_eq!((fid, cyc), (0x8000, 1));
+        assert_eq!(pn_dec[4].to_bits(), sub_pos.to_bits());
+    }
+
+    #[test]
+    fn certified_bridge_hooks_p81_p83_p87_p88() {
+        let cfg = IcsoConfig::default();
+        let mut bridge = EdgeAiClosedLoopBridge::new(
+            PlcVendorTarget::SiemensSimaticEdge,
+            PlcProtocol::Profinet,
+            cfg,
+        )
+        .unwrap();
+
+        let nom = PlcFrame {
+            seq_id: 0,
+            timestamp_ms: 0,
+            protocol: PlcProtocol::Profinet,
+            channels: [0.5; 8],
+        };
+        let anti_nom = [-0.5_f32; 8];
+        let dec1 = bridge
+            .process_frame_certified(&nom, &anti_nom, 1e-4)
+            .unwrap();
+        assert!(dec1.lyapunov_margin_gamma > 1.0);
+        assert_eq!(dec1.antipodal_energy, 0.0);
+        assert_eq!(dec1.polarity_regime, TriRegimePolarity::AlignedPositive);
+        for &v in &dec1.base.setpoints {
+            assert!((0.0..=1.0).contains(&v));
+        }
+
+        // Inject sudden polarity flip + antipodal asymmetry attack
+        let atk = PlcFrame {
+            seq_id: 1,
+            timestamp_ms: 10,
+            protocol: PlcProtocol::Profinet,
+            channels: [-0.8; 8],
+        };
+        let dec2 = bridge
+            .process_frame_certified(&atk, &anti_nom, 1e-4)
+            .unwrap();
+        assert_eq!(dec2.polarity_regime, TriRegimePolarity::AdversarialNegative);
+        assert!(dec2.antipodal_energy > 10.0);
+        for &v in &dec2.base.setpoints {
+            assert!((0.0..=1.0).contains(&v));
+        }
     }
 }

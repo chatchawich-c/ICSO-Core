@@ -26,3 +26,23 @@ rank_e_process_r <- function(ranks_u, lambda_bet = 0.75, alpha = 0.05) {
 project_conservation_r <- function(x, target_sum = 1.0) {
   .Call(wrap__project_conservation_r, as.double(x), as.double(target_sum))
 }
+
+lyapunov_margin_r <- function(a_flat, q_flat, dim) {
+  .Call(wrap__lyapunov_margin_r, as.double(a_flat), as.double(q_flat), as.integer(dim))
+}
+
+certified_log_e_process_r <- function(ranks_u, lambda_bet = 0.75, alpha = 0.05) {
+  .Call(wrap__certified_log_e_process_r, as.double(ranks_u), as.double(lambda_bet), as.double(alpha))
+}
+
+tightened_safe_projection_r <- function(x, target_sum = 1.0, eps_fp = 1e-5) {
+  .Call(wrap__tightened_safe_projection_r, as.double(x), as.double(target_sum), as.double(eps_fp))
+}
+
+ph_avf_step_r <- function(z_k, j_flat, r_diag = 0.0, dt = 0.01) {
+  .Call(wrap__ph_avf_step_r, as.double(z_k), as.double(j_flat), as.double(r_diag), as.double(dt))
+}
+
+antipodal_coincidence_r <- function(left, right) {
+  .Call(wrap__antipodal_coincidence_r, as.double(left), as.double(right))
+}

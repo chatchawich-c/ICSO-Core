@@ -9,10 +9,15 @@ import numpy as np
 from ._core import (
     chatterjee_xi,
     icso_step_5stage,
+    py_antipodal_coincidence_check,
+    py_certified_log_e_process,
     py_fast_theil_sen,
+    py_lyapunov_margin,
+    py_ph_avf_step,
     py_project_conservation,
     py_rank_e_process,
     py_spatial_median,
+    py_tightened_safe_projection,
     py_woodbury_sem_solve,
 )
 
@@ -25,6 +30,17 @@ def _as_f32_1d(arr: Any) -> np.ndarray:
         except Exception:
             arr = arr.to_numpy()
     out = np.asarray(arr, dtype=np.float32)
+    return np.ascontiguousarray(out.ravel())
+
+
+def _as_f64_1d(arr: Any) -> np.ndarray:
+    """Convert NumPy array or Polars Series to contiguous float64 without pandas."""
+    if hasattr(arr, "to_numpy"):
+        try:
+            arr = arr.to_numpy(zero_copy_only=True)
+        except Exception:
+            arr = arr.to_numpy()
+    out = np.asarray(arr, dtype=np.float64)
     return np.ascontiguousarray(out.ravel())
 
 
@@ -114,3 +130,33 @@ class ICSOOperator:
     @staticmethod
     def project_conservation(x: Any, target_sum: float = 1.0) -> tuple[np.ndarray, float]:
         return py_project_conservation(_as_f32_1d(x), target_sum)
+
+    @staticmethod
+    def lyapunov_margin(a_mat: np.ndarray, q_mat: np.ndarray | None = None) -> float:
+        a = np.ascontiguousarray(np.asarray(a_mat, dtype=np.float64))
+        q = np.eye(a.shape[0], dtype=np.float64) if q_mat is None else np.ascontiguousarray(np.asarray(q_mat, dtype=np.float64))
+        return py_lyapunov_margin(a, q)
+
+    @staticmethod
+    def certified_log_e_process(
+        ranks_u: Any, lambda_bet: float = 0.75, alpha: float = 0.05
+    ) -> tuple[float, float, bool]:
+        return py_certified_log_e_process(_as_f64_1d(ranks_u), lambda_bet, alpha)
+
+    @staticmethod
+    def tightened_safe_projection(
+        x: Any, target_sum: float = 1.0, lower: float = 0.0, upper: float = 1.0, eps_fp: float = 1e-5
+    ) -> np.ndarray:
+        return py_tightened_safe_projection(_as_f32_1d(x), target_sum, lower, upper, eps_fp)
+
+    @staticmethod
+    def ph_avf_step(
+        z_k: Any, j_mat: np.ndarray, r_diag: float = 0.0, dt: float = 0.01
+    ) -> tuple[np.ndarray, float, float]:
+        return py_ph_avf_step(
+            _as_f32_1d(z_k), np.ascontiguousarray(np.asarray(j_mat, dtype=np.float32)), r_diag, dt
+        )
+
+    @staticmethod
+    def antipodal_coincidence_check(left: Any, right: Any) -> float:
+        return py_antipodal_coincidence_check(_as_f32_1d(left), _as_f32_1d(right))

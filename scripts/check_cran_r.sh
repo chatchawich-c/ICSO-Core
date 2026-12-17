@@ -11,4 +11,4 @@ fi
 
 cd "${ROOT_DIR}"
 R CMD build .
-R CMD check --as-cran icso_0.1.2.tar.gz
+R CMD check --as-cran icso_0.1.3.tar.gz

@@ -10,6 +10,8 @@ description = "Python PyO3 bindings for ICSO (Zero-Copy NumPy float32, GIL-relea
 default = ["extension-module"]
 extension-module = ["pyo3/extension-module"]
 cfd3d = ["icso-core/cfd3d", "icso-op/cfd3d"]
+causal-jnf = ["icso-op/causal-jnf"]
+spokes-alloc = ["icso-op/spokes-alloc"]
 
 [dependencies]
 pyo3.workspace = true

@@ -10,6 +10,7 @@ description = "Industrial PLC Edge AI closed-loop simulator and protocol bridge 
 [features]
 default = []
 std = ["icso-core/std", "icso-op/std", "icso-stats/std"]
+spokes-alloc = ["icso-op/spokes-alloc"]
 
 [dependencies]
 icso-core = { path = "../icso-core", default-features = false }

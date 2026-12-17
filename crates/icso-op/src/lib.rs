@@ -12,9 +12,26 @@
 #![forbid(unsafe_code)]
 
 pub mod ab_strassen;
+pub mod certified_guard;
+pub mod lyapunov_bifurcation;
+pub mod port_hamiltonian_sheaf;
 pub mod sem_pca_sheaf;
 pub mod sheaf_monarch;
 
+pub use anemocore::circular_tobit::CircularTobitModel;
+pub use anemocore::diffraction_comb::NSlitRecursiveComb;
+pub use anemocore::od_scsa::adaptive_h_bound;
+pub use core_nonparam::entanglement_rank::{matrix_free_purity, renyi2_rank_floor};
+pub use core_nonparam::logq_frame::{LogQTightFrame, OctaveDecimator};
+pub use core_ops::{CoreOpsError, DiscreteGradientPhOp, MatrixFreeOp, SafeProjection, SmoothLoss};
+#[cfg(feature = "spokes-alloc")]
+pub use invariacore_core::{antipodal_coincidence, sheaf_curvature, span_guard};
+#[cfg(feature = "causal-jnf")]
+pub use sem_pls::causal_jnf::CausalJnf;
+pub use stroma_core::born_hermite::BornHermiteDensity;
+pub use stroma_core::tunneling_escape::barrier_transmission_exact;
+
+use certified_guard::{project_tightened_safe_f32, CertifiedLogEProcess};
 use icso_core::{IcsoConfig, IcsoError};
 
 /// Edge `(u, v, weight)` on a causal/sensor sheaf graph.
@@ -715,6 +732,110 @@ impl IcsoPipeline5Stage {
     }
 }
 
+/// Certified 5-Stage ICSO step output integrating Papers 80a, 83, and 84a.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CertifiedIcsoStepOutput {
+    pub base: IcsoStepOutput,
+    pub adaptive_h_upper: f64,
+    pub log_e_hat: f64,
+    pub err_bound: f64,
+    pub certified_alarm: bool,
+    pub ph_energy_before: f64,
+    pub ph_energy_after: f64,
+}
+
+/// Certified closed-loop 5-stage ICSO pipeline preserving backward-compatible `IcsoPipeline5Stage`.
+#[derive(Clone, Copy, Debug)]
+pub struct CertifiedIcsoPipeline {
+    pub inner: IcsoPipeline5Stage,
+    pub cert_e_process: CertifiedLogEProcess,
+    pub eps_fp: f32,
+}
+
+impl CertifiedIcsoPipeline {
+    pub fn new(config: IcsoConfig, eps_fp: f32) -> Result<Self, IcsoError> {
+        if !eps_fp.is_finite() || eps_fp < 0.0 {
+            return Err(IcsoError::InvalidConfig);
+        }
+        Ok(Self {
+            inner: IcsoPipeline5Stage::new(config)?,
+            cert_e_process: CertifiedLogEProcess::new(config.alpha as f64)?,
+            eps_fp,
+        })
+    }
+
+    /// Execute Stages 1-5 with AnemoCore `adaptive_h_bound`, Paper 83 `CertifiedLogEProcess` +
+    /// `TightenedSafeProjection`, and Paper 84a Port-Hamiltonian energy check (when `n <= 8`).
+    pub fn step_certified(
+        &mut self,
+        signal: &[f32],
+        edges: &[SheafEdge],
+        d_diag: &[f32],
+        rank_u: f32,
+        out_state: &mut [f32],
+        scratch: &mut [f32],
+    ) -> Result<CertifiedIcsoStepOutput, IcsoError> {
+        let mut y_max = 0.0_f64;
+        for &s in signal {
+            let abs_s = libm::fabs(s as f64);
+            if abs_s > y_max {
+                y_max = abs_s;
+            }
+        }
+        let adaptive_h_upper = adaptive_h_bound(1.0, y_max.max(1e-6), 1e-4);
+        let base = self
+            .inner
+            .step(signal, edges, d_diag, rank_u, out_state, scratch)?;
+        let certified_alarm = self.cert_e_process.step(rank_u as f64, 0.75)?;
+
+        // Tighten final conserved box output via Paper 83 projection
+        let n = out_state.len();
+        if n <= scratch.len() {
+            scratch[..n].copy_from_slice(out_state);
+            project_tightened_safe_f32(
+                &scratch[..n],
+                self.inner.config.conservation_target,
+                self.inner.config.box_lower,
+                self.inner.config.box_upper,
+                self.eps_fp,
+                out_state,
+            )?;
+        }
+
+        // Paper 84a Port-Hamiltonian check on stack if n <= PH_MAX_D
+        let (ph_energy_before, ph_energy_after) = if n <= port_hamiltonian_sheaf::PH_MAX_D {
+            let mut j_flat =
+                [0.0_f32; port_hamiltonian_sheaf::PH_MAX_D * port_hamiltonian_sheaf::PH_MAX_D];
+            for e in edges {
+                if e.u < n && e.v < n && e.u != e.v {
+                    j_flat[e.u * n + e.v] += e.weight;
+                    j_flat[e.v * n + e.u] -= e.weight;
+                }
+            }
+            let mut ph_next = [0.0_f32; port_hamiltonian_sheaf::PH_MAX_D];
+            port_hamiltonian_sheaf::step_ph_avf_f32(
+                out_state,
+                &j_flat[..(n * n)],
+                0.0,
+                0.01,
+                &mut ph_next[..n],
+            )?
+        } else {
+            (0.0, 0.0)
+        };
+
+        Ok(CertifiedIcsoStepOutput {
+            base,
+            adaptive_h_upper,
+            log_e_hat: self.cert_e_process.log_wealth_hat,
+            err_bound: self.cert_e_process.err_bound,
+            certified_alarm,
+            ph_energy_before,
+            ph_energy_after,
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -815,5 +936,36 @@ mod tests {
             .step(&sig, &edges, &d_diag, 0.4, &mut out, &mut scratch)
             .unwrap();
         assert!((res.conserved_sum - 1.0).abs() < 1e-4);
+    }
+
+    #[test]
+    fn full_certified_pipeline_step_integrates_p80_p83_p84() {
+        let cfg = IcsoConfig::default();
+        let mut cert_pipe = CertifiedIcsoPipeline::new(cfg, 1e-4).unwrap();
+        let sig = [0.4_f32, 0.8, 1.2, 0.6];
+        let d_diag = [1.0_f32; 4];
+        let edges = [
+            SheafEdge {
+                u: 0,
+                v: 1,
+                weight: 0.5,
+            },
+            SheafEdge {
+                u: 1,
+                v: 2,
+                weight: 0.5,
+            },
+        ];
+        let mut out = [0.0_f32; 4];
+        let mut scratch = [0.0_f32; 16];
+        let res = cert_pipe
+            .step_certified(&sig, &edges, &d_diag, 0.4, &mut out, &mut scratch)
+            .unwrap();
+        assert!(res.adaptive_h_upper > 0.0);
+        assert!(res.err_bound > 0.0);
+        assert!((res.ph_energy_before - res.ph_energy_after).abs() < 1e-12);
+        for &v in &out {
+            assert!((0.0..=1.0).contains(&v));
+        }
     }
 }
