@@ -15,6 +15,11 @@ on:
         required: false
         type: boolean
         default: false
+      skip_macos_arm64:
+        description: "Skip macos-latest (aarch64) job for fast release"
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   check-release:
@@ -74,8 +79,6 @@ jobs:
             experimental: false
           - os: windows-latest
             experimental: false
-          - os: macos-latest
-            experimental: true
           - os: macos-15-intel
             experimental: true
     steps:
@@ -103,6 +106,38 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: wheels-${{ matrix.os }}
+          path: target/wheels/*.whl
+
+  build-wheels-macos-arm64:
+    needs: [check-release]
+    if: ${{ needs.check-release.outputs.should_release == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.skip_macos_arm64) }}
+    runs-on: macos-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.check-release.outputs.tag }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: PyO3/maturin-action@v1
+        with:
+          command: build
+          args: --release --strip --manifest-path crates/icso-py/Cargo.toml
+      - name: Verify wheel size
+        shell: python
+        run: |
+          import glob, os, sys
+          wheels = glob.glob("target/wheels/*.whl")
+          assert wheels, "No wheels built"
+          for w in wheels:
+              sz = os.path.getsize(w)
+              print(f"{os.path.basename(w)}: {sz} bytes")
+              if sz >= 5242880:
+                  sys.exit(f"ERROR: {w} is {sz} bytes (>= 5 MiB)")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheels-macos-latest
           path: target/wheels/*.whl
 
   build-sdist:
