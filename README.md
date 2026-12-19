@@ -20,6 +20,24 @@ Pure-Rust (`#![no_std]` core crates, zero C/FORTRAN BLAS, Zero-Heap hot paths, D
   - [Release & Verification Checklist](docs/RELEASE_CHECKLIST.md) ([`.docx`](docs/RELEASE_CHECKLIST.docx))
   - [Ecosystem Action Plan](docs/ECOSYSTEM_ACTION_PLAN.md) ([`.docx`](docs/ECOSYSTEM_ACTION_PLAN.docx))
 
+## PyPI Packages & Installation
+
+```bash
+# Core Rust-backed closed-loop engine (imports as `icso`)
+pip install icso-core
+
+# Companion Layer-3 extension packages (published independently on PyPI)
+pip install icso-model-spec icso-ml icso-dl icso-llm-guard
+```
+
+| PyPI Package | Python Import | Version | Role | Compute Mode |
+| :--- | :--- | :---: | :--- | :--- |
+| **`icso-core`** | `import icso` | `0.1.4` | Core `#![no_std]` Rust operator, stats, PLC guard, and PyO3 bindings | Pure Rust / Zero-CUDA |
+| **`icso-model-spec`** | `import icso_model_spec` | `0.1.0` | Interchange manifest (`manifest.json` + `.npz`) & 32B `.icso` CRC32 edge binary codec | Pure Python + NumPy / Zero-CUDA |
+| **`icso-ml`** | `import icso_ml` | `0.1.0` | Layer-3 ML objectives (`Circular-Tobit`, `Born-Hermite`), survival, streaming alarms & `*Core` bridge | Zero-CUDA (`xgb`/`lgb`/`cat` optional) |
+| **`icso-dl`** | `import icso_dl` | `0.1.0` | Physics-informed blocks (`AVF-PH-Sheaf`, `Sheaf-Curvature`, `Lindblad`, `Tropical-Arrhenius`, `E-LoRA`) | Pure NumPy default (`torch` optional extra) |
+| **`icso-llm-guard`** | `import icso_llm_guard` | `0.1.0` | 4-Gate runtime verifier, OpenAI reverse proxy, MCP interceptor & quantization drift auditor | Zero-CUDA (`core` optional extra) |
+
 ## Implementation Status Matrix
 
 | Component | Crate / Path | Status | Notes |
