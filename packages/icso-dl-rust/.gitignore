@@ -1,0 +1,10 @@
+# Rust build artifacts (keep Cargo.lock for workspace reproducibility)
+target/
+
+# Temporary edge binary test outputs
+*.icso
+
+# OS & editor backups
+.DS_Store
+*.swp
+*.bak

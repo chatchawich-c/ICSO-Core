@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "icso-dl"
+version = "0.1.0"
+description = "AMP fp32/fp64-guarded Physics-Informed Deep Learning Blocks for ICSO (Pure-NumPy + optional PyTorch)"
+requires-python = ">=3.9"
+license = { text = "MIT OR Apache-2.0" }
+dependencies = ["numpy>=1.23"]
+
+[project.optional-dependencies]
+torch = ["torch>=2.1"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,10 @@
+[package]
+name = "icso-burn-backend"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Optional Burn backend scaffold (no registry cache / Zero-CUDA)"
+
+[features]
+default = []
+wgpu-backend = []
