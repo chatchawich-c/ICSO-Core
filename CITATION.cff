@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use ICSO-Core in your research or benchmarks, please cite it using the metadata from this file."
+type: software
+title: "ICSO-Core"
+version: \"0.1.4\"
+date-released: "2026-12-13"
+license: Apache-2.0
+doi: 10.5281/zenodo.25323564
+authors:
+  - family-names: "Chaihong"
+    given-names: "Chatchawich"
+    orcid: "https://orcid.org/0009-0000-7379-5738"
+    affiliation: "Prince of Songkla University"
+keywords:
+  - icso
+  - sheaf-operator
+  - causal-inference
+  - no-std
+  - zero-heap
+  - rust
+  - pyo3
+  - extendr
+  - eco-wind
+abstract: >
+  Pure-Rust (#![no_std], zero C/FORTRAN BLAS, zero-heap hot paths) 5-stage Invariant Causal Sheaf-Operator
+  compute library with PyO3 Python, extendr R, and industrial PLC edge bindings, funded by the
+  European Union Erasmus+ CBHE project ECO-WIND (Grant No. ERASMUS-EDU-2025-CBHE-101177220).

@@ -1,0 +1,15 @@
+[package]
+name = "icso-burn-backend"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Zero-CUDA Burn backend contracts and .icso artifact loader"
+
+[dependencies]
+icso-micro-nn = { path = "../icso-micro-nn" }
+
+[features]
+default = []
+burn-ndarray = []
+burn-wgpu = []
+wgpu-backend = ["burn-wgpu"]

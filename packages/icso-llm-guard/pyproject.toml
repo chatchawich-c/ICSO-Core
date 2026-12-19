@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "icso-llm-guard"
+version = "0.1.0"
+description = "4-Gate Runtime Verifier, OpenAI Reverse Proxy, MCP Interceptor, and Quantization Drift Auditor"
+requires-python = ">=3.9"
+license = { text = "MIT OR Apache-2.0" }
+dependencies = ["numpy>=1.23"]
+
+[project.optional-dependencies]
+core = ["anemocore>=0.3.7", "aetiocore-sem>=0.1.8", "icso-core>=0.1.4"]
+
+[project.scripts]
+icso-llm-guard-audit = "icso_llm_guard.quant_audit:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
