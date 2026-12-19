@@ -1,0 +1,39 @@
+name: Publish icso-dl to PyPI
+
+on:
+  push:
+    tags:
+      - 'icso-dl-v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install build and twine
+        run: python -m pip install --upgrade pip build twine
+
+      - name: Build sdist and wheel
+        run: python -m build --sdist --wheel packages/icso-dl --outdir dist/icso-dl
+
+      - name: Check distributions
+        run: twine check dist/icso-dl/*
+
+      - name: Publish to PyPI (OIDC Trusted Publishing)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/icso-dl/
+          skip-existing: true
