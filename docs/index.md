@@ -23,7 +23,6 @@
 
 ## Project Documents
 
-- [Q1 Paper Outline](Q1_PAPER_OUTLINE.md)
 - [Roadmap & Backlog](ROADMAP_BACKLOG.md)
 - [Release & Verification Checklist](RELEASE_CHECKLIST.md)
 - [Ecosystem Action Plan](ECOSYSTEM_ACTION_PLAN.md)

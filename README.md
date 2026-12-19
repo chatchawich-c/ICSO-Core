@@ -15,7 +15,6 @@ Pure-Rust (`#![no_std]` core crates, zero C/FORTRAN BLAS, Zero-Heap hot paths, D
 - **`ICSO-Core` Documentation Site:** [https://chatchawich-c.github.io/ICSO-Core/](https://chatchawich-c.github.io/ICSO-Core/)
 - **Workspace Docs (`.md` & `.docx`):**
   - [Docs Landing Page](docs/index.md)
-  - [Q1 Paper Outline](docs/Q1_PAPER_OUTLINE.md) ([`.docx`](docs/Q1_PAPER_OUTLINE.docx))
   - [Roadmap & Backlog](docs/ROADMAP_BACKLOG.md) ([`.docx`](docs/ROADMAP_BACKLOG.docx))
   - [Release & Verification Checklist](docs/RELEASE_CHECKLIST.md) ([`.docx`](docs/RELEASE_CHECKLIST.docx))
   - [Ecosystem Action Plan](docs/ECOSYSTEM_ACTION_PLAN.md) ([`.docx`](docs/ECOSYSTEM_ACTION_PLAN.docx))

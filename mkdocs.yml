@@ -4,7 +4,6 @@ repo_url: https://github.com/chatchawich-c/ICSO-Core
 repo_name: ICSO-Core
 nav:
 - Home: index.md
-- Q1 Paper Outline: Q1_PAPER_OUTLINE.md
 - Roadmap & Backlog: ROADMAP_BACKLOG.md
 - Release Checklist: RELEASE_CHECKLIST.md
 - Ecosystem Plan: ECOSYSTEM_ACTION_PLAN.md
