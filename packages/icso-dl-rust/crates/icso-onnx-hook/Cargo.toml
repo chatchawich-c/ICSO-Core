@@ -3,8 +3,12 @@ name = "icso-onnx-hook"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Optional ONNX inference hook scaffold (no registry cache / Zero-CUDA)"
+description = "Zero-CUDA ONNX Runtime lifecycle hook and safety guard contracts"
+
+[dependencies]
+icso-micro-nn = { path = "../icso-micro-nn" }
 
 [features]
 default = []
-ort-hook = []
+ort = []
+ort-hook = ["ort"]
