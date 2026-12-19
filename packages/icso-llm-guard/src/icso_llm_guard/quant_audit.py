@@ -45,11 +45,12 @@ def audit_quant_drift(baseline_logits: np.ndarray, quant_logits: np.ndarray, alp
         for pv in p_vals:
             if guard.update(float(max(1e-6, min(1.0, pv)))):
                 alarm = True
-        e_val = float(getattr(guard, "e_value", 1.0 / alpha if alarm else 1.0))
+        e_val = float(getattr(guard, "wealth", getattr(guard, "e_value", 1.0 / alpha if alarm else 1.0)))
         backend = "rust_wheel"
     else:
         for pv in p_vals:
-            e_val *= 1.0 + 0.5 * (1.0 - 2.0 * float(max(1e-6, min(1.0, pv))))
+            u = float(max(1e-6, min(1.0, pv)))
+            e_val *= max(1e-6, 1.0 + 0.5 * (2.0 * u - 1.0))
             if e_val >= 1.0 / alpha:
                 alarm = True
         backend = "python_fallback"
