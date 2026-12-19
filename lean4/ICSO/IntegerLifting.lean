@@ -1,5 +1,5 @@
 /-
-  Paper 116: Reversible Integer CDF 5/3 Lifting Exactness & Overflow Bound (2^J * B).
+  Reversible Integer CDF 5/3 Lifting Exactness & Overflow Bound (2^J * B).
   Standalone Core Lean 4 formalization (zero `sorry`, zero custom `axiom`).
 -/
 
@@ -22,7 +22,7 @@ def invCdf53Step (p : Int) (u : Int) (sd : Int × Int) : Int × Int :=
   let d := sd.2 + p
   (s, d)
 
-/-- Theorem 1 (Paper 116): Exact 0-bit integer invertibility `inv_cdf53 (fwd_cdf53 (s, d)) = (s, d)`
+/-- Theorem 1: Exact 0-bit integer invertibility `inv_cdf53 (fwd_cdf53 (s, d)) = (s, d)`
     for every integer predict/update rounding rule (`>> 1`, `>> 2`). -/
 theorem inv_cdf53_fwd_cdf53 (p u s d : Int) :
     invCdf53Step p u (fwdCdf53Step p u s d) = (s, d) := by
@@ -32,7 +32,7 @@ theorem inv_cdf53_fwd_cdf53 (p u s d : Int) :
 def overflowBound (B : Int) (J : Nat) : Int :=
   B * (2 : Int) ^ J
 
-/-- Theorem 2 (Paper 116): One lifting stage doubles the worst-case bound `2 * (2^J * B) = 2^(J+1) * B`. -/
+/-- Theorem 2: One lifting stage doubles the worst-case bound `2 * (2^J * B) = 2^(J+1) * B`. -/
 theorem overflow_bound_step (B : Int) (J : Nat) :
     (2 : Int) * overflowBound B J = overflowBound B (J + 1) := by
   simp [overflowBound, Int.pow_succ, Int.mul_assoc, Int.mul_comm, Int.mul_left_comm]

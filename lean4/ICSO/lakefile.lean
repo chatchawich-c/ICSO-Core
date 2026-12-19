@@ -8,4 +8,5 @@ package «ICSO» where
 
 @[default_target]
 lean_lib «ICSO» where
+  srcDir := ".."
   roots := #[`ICSO.VilleAndSafety, `ICSO.IntegerLifting]
